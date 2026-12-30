@@ -5,12 +5,31 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.networking.v1.*;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.*;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
 
 public final class FabricAcademy implements ModInitializer {
     public void onInitialize() {
+        var id=Protocol.id("ability_developer");
+        var machine=Registry.register(BuiltInRegistries.BLOCK,id,new DeveloperBlock());
+        var kit=Registry.register(BuiltInRegistries.ITEM,id,new BlockItem(machine,new Item.Properties()));
+        var coin=Registry.register(BuiltInRegistries.ITEM,Protocol.id("railgun_coin"),new DeveloperBlock.Coin());
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+            entries.accept(kit);
+            entries.accept(coin);
+        });
+        PayloadTypeRegistry.playS2C().register(Protocol.Notice.TYPE,Protocol.Notice.CODEC);
+        Electromaster.notice=(p,msg) -> {
+            if(ServerPlayNetworking.canSend(p,Protocol.Notice.TYPE)) ServerPlayNetworking.send(p,msg);
+        };
+        PayloadTypeRegistry.playS2C().register(Protocol.Tree.TYPE,Protocol.Tree.CODEC);
+        Electromaster.tree=(p,msg) -> {
+            if(ServerPlayNetworking.canSend(p,Protocol.Tree.TYPE)) ServerPlayNetworking.send(p,msg);
+        };
         PayloadTypeRegistry.playC2S().register(Protocol.Action.TYPE,Protocol.Action.CODEC);
         PayloadTypeRegistry.playS2C().register(Protocol.Pulse.TYPE,Protocol.Pulse.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Protocol.Action.TYPE,(packet,ctx) ->

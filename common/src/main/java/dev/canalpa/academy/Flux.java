@@ -4,6 +4,7 @@ package dev.canalpa.academy;
 public final class Flux {
     public static final int ARC_COST=90, MOVE_COST=140, ROCK_COST=190, RAIL_COST=320;
     public static final int MAX=1000, CHARGE_TICKS=20, MAX_MOVES=8;
+    public static final int WINDOW=18, CATCH=34;
     public int cp=MAX, heat, recovery, lockout, arcCD, moveCD, railCD;
     public static int level(int moves) { return 1 + Math.min(MAX_MOVES, Math.max(0,moves))/2; }
     public boolean ready(int cost) { return cp>=cost && lockout==0; }

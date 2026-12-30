@@ -11,6 +11,8 @@ public final class FabricClient implements ClientModInitializer {
         FieldClient.send=packet -> {
             if(ClientPlayNetworking.canSend(Protocol.Action.TYPE)) ClientPlayNetworking.send(packet);
         };
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.Notice.TYPE,(data,ctx) -> FieldClient.receive(data));
+        ClientPlayNetworking.registerGlobalReceiver(Protocol.Tree.TYPE,(data,ctx) -> FieldClient.receive(data));
         ClientPlayNetworking.registerGlobalReceiver(Protocol.Pulse.TYPE,(data,ctx) -> FieldClient.receive(data));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> FieldClient.tick());
         HudRenderCallback.EVENT.register((g,t) -> FieldClient.hud(g));

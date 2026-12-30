@@ -2,6 +2,10 @@ package dev.canalpa.academy;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.*;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
@@ -19,7 +23,24 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 @Mod(Protocol.ID)
 public final class Academy {
     private static java.util.function.Consumer<Protocol.Pulse> receive=p -> {};
+    static java.util.function.Consumer<Protocol.Notice> notice=t -> {};
+    static java.util.function.Consumer<Protocol.Tree> tree=t -> {};
     public Academy(IEventBus bus, Dist dist) {
+        var blocks=DeferredRegister.create(Registries.BLOCK,Protocol.ID);
+        var items=DeferredRegister.create(Registries.ITEM,Protocol.ID);
+        var machine=blocks.register("ability_developer",DeveloperBlock::new);
+        var kit=items.register("ability_developer",() -> new BlockItem(machine.get(),new Item.Properties()));
+        var coin=items.register("railgun_coin",DeveloperBlock.Coin::new);
+        blocks.register(bus);
+        items.register(bus);
+        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if(event.getTabKey()==CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                event.accept(kit.get());
+                event.accept(coin.get());
+            }
+        });
+        Electromaster.notice=PacketDistributor::sendToPlayer;
+        Electromaster.tree=PacketDistributor::sendToPlayer;
         Electromaster.direct=PacketDistributor::sendToPlayer;
         Electromaster.nearby=PacketDistributor::sendToPlayersTrackingEntityAndSelf;
         Electromaster.guard=new Electromaster.MoveGuard() {
@@ -36,7 +57,9 @@ public final class Academy {
             }
         };
         bus.addListener((RegisterPayloadHandlersEvent event) -> {
-            var r=event.registrar("1");
+            var r=event.registrar("2");
+            r.playToClient(Protocol.Notice.TYPE,Protocol.Notice.CODEC,(data,ctx) -> notice.accept(data));
+            r.playToClient(Protocol.Tree.TYPE,Protocol.Tree.CODEC,(data,ctx) -> tree.accept(data));
             r.playToServer(Protocol.Action.TYPE,Protocol.Action.CODEC,(data,ctx) ->
                 Electromaster.input((ServerPlayer)ctx.player(),data));
             r.playToClient(Protocol.Pulse.TYPE,Protocol.Pulse.CODEC,(data,ctx) -> receive.accept(data));

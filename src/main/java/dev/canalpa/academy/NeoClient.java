@@ -6,6 +6,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 final class NeoClient {
     static java.util.function.Consumer<Protocol.Pulse> init(IEventBus bus) {
+        Academy.notice=FieldClient::receive;
+        Academy.tree=FieldClient::receive;
         FieldClient.send=PacketDistributor::sendToServer;
         bus.addListener((RegisterKeyMappingsEvent e) -> FieldClient.keys().forEach(e::register));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> FieldClient.tick());
