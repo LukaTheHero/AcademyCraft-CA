@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="GPL-3.0-only"
+[[mods]]
+modId="academycraft_ca"
+version="0.1.0-alpha.1"
+displayName="AcademyCraft-CA"
+authors="LukaTheHero"
+displayURL="https://github.com/LukaTheHero/AcademyCraft-CA"
+description='''Canalpa Edition • Electromaster field test. Press J to open your ability terminal.'''
+[[dependencies.academycraft_ca]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.academycraft_ca]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:grass_block",
+    "minecraft:rooted_dirt",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:mud",
+    "minecraft:packed_mud",
+    "minecraft:clay",
+    "minecraft:stone",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:granite",
+    "minecraft:andesite",
+    "minecraft:diorite",
+    "minecraft:tuff",
+    "minecraft:calcite",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt",
+    "minecraft:deepslate",
+    "minecraft:cobbled_deepslate",
+    "minecraft:dripstone_block",
+    "minecraft:blackstone",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone"
+  ]
+}
