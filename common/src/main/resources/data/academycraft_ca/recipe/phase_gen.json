@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "academycraft_ca:energy_unit"
+    },
+    {
+      "item": "academycraft_ca:resonance_component"
+    },
+    {
+      "item": "academycraft_ca:matter_unit"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:phase_gen",
+    "count": 1
+  }
+}

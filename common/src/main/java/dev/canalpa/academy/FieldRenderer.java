@@ -266,13 +266,15 @@ final class FieldRenderer {
     void omen(Visual v) {
         Vec3 a=v.msg().from();
         double f=v.age(dt)/v.duration();
-        ring(a,UP,7,time*.14,TAU,.065,BLUE,.82);
-        ring(a,UP,7*(1-f),-time*.06,TAU,.057,CYAN,.9);
-        for(int i=0;i<6;i++) {
-            double t=i*TAU/6+time*.05;
-            Vec3 x=a.add(Math.cos(t)*5,0,Math.sin(t)*5);
-            ribbon(x,x.add(0,1+f*5,0),.036,CYAN,.8);
-            ring(a.add(0,2*f,0),UP,6,t,.65,.043,GOLD,.85);
+        if(v.msg().to().y>0 && world.getEntity(v.msg().owner()) instanceof net.minecraft.world.entity.LivingEntity entity)
+            a=entity.getPosition(dt).add(0,.6,0);
+        double radius=Math.max(2,v.msg().to().x);
+        ring(a,UP,radius,time*.14,TAU,.047,BLUE,.64);
+        for(int i=0;i<9;i++){
+            double t=i*TAU/9+time*.027;
+            Vec3 tip=a.add(Math.cos(t)*radius,0,Math.sin(t)*radius);
+            ring(a,UP,radius*(1-f*.85),t,.56,.04,CYAN,.87);
+            channel(tip,tip.add(-Math.cos(t)*.65,.4+f*3,-Math.sin(t)*.65),i+31*(int)(time/3),4,.39,.033,.8,1,0,f);
         }
     }
     // Recursively displace a channel, keeping its large bends fixed across return strokes.
@@ -298,7 +300,7 @@ final class FieldRenderer {
             double f=i/(double)n;
             Vec3 l=path[i-1],r=path[i];
             double w=size*(1-.55*f)*(.84+.32*random.nextDouble());
-            if(!reduced) ribbon(l,r,w*6,0x4636ff,.13*gain);
+            if(!reduced) ribbon(l,r,w*6,0x143ffa,.13*gain);
             ribbon(l,r,w*3.6,BLUE,.65*gain);
             ribbon(l,r,w*1.6,0x81f5ff,gain);
             ribbon(l,r,w*.75,WHITE,gain);
@@ -359,26 +361,88 @@ final class FieldRenderer {
             case LAND -> {flare(a,.48,BLUE,life);spark(a,b,seed,.12,CYAN,life);}
             case LIGHTNING,TEMPEST -> {
                 boolean storm=p.kind()==TEMPEST;
-                double r=p.data();
-                for(int i=0;i<(reduced?1:storm?5:2);i++) {
-                    double x=Math.cos(4*i)*r,z=Math.sin(4*i)*r;
-                    Vec3 end=i==0?b:b.add(x*.65,0,z*.65);
-                    Vec3 start=i==0?a:a.add(x,0,z);
-                    channel(start,end,seed+i,6,2.1,i==0?.25:.097,life,1,reduced?0:1,age*.67);
-                    flare(end,1.35,CYAN,life);
+                double radius=p.data(),flash=Math.min(1,life*1.55)*(age<3 || age>5 && age<8?1:.64);
+                if(storm && !reduced){
+                    for(int j=0;j<12;j++){
+                        double phi=j*TAU/12+seed*.003;
+                        Vec3 offset=new Vec3(Math.cos(phi),0,Math.sin(phi));
+                        Vec3 source=b.add(offset.scale(radius*.24)).add(0,.74,0);
+                        Vec3 sink=b.add(offset.scale(radius*.68)).add(0,.3,0);
+                        channel(source,sink,seed+301+j,5,radius*.063,.046,flash*.86,Math.min(1,age*.28),1,age);
+                    }
                 }
-                ring(b.add(0,.1,0),UP,r*(1-life),age*.1,TAU,.14,CYAN,life);
-                ring(b.add(0,.18,0),UP,r*(1-life)*1.3,age*.1,TAU,.048,0xb782ff,life);
+                var rng=new Random(seed);
+                for(int i=0;i<(reduced?1:storm?7:3);i++){
+                    double angle=i*2.399+rng.nextDouble()*.4;
+                    double r=i==0?0:radius*(.4+.56*rng.nextDouble());
+                    Vec3 end=b.add(Math.cos(angle)*r,0,Math.sin(angle)*r);
+                    Vec3 top=a.add(Math.cos(angle+.72)*(r+2.3),0,Math.sin(angle+.72)*(r+2.3));
+                    Vec3 fork=top.lerp(end,.63).add(Math.sin(angle)*1.4,0,-Math.cos(angle)*1.4);
+                    double start=i==0?0:rng.nextDouble()*4;
+                    double t=age-start;if(t<0)continue;
+                    int salt=seed+i*347+(int)(t/5);
+                    channel(top,fork,salt,6,2.65,i==0?.23:.107,flash,Math.min(1,t+.35),reduced?0:2,t*.41);
+                    if(t>.4)channel(fork,end,salt+27,6,1.32,i==0?.19:.089,flash,Math.min(1,t-.4),reduced?0:1,t*.61);
+                    if(t>1)flare(end,i==0?1.75:.75,CYAN,flash);
+                }
             }
-            case CONDUCT,RADAR -> {
-                boolean wet=p.kind()==CONDUCT;
-                double radius=(wet?20:10)*(1-life*life);
-                Vec3 o=a.add(0,.08,0);
-                ring(o,UP,radius,0,TAU,.07,wet?BLUE:MINT,life);
-                if(wet) for(int i=0;i<(reduced?3:10);i++) {
-                    double t=i*2.4;
-                    channel(o,o.add(Math.cos(t)*radius,0,Math.sin(t)*radius),seed+i,5,.52,.067,life,1,0,age*.4);
+            case CONDUCT -> {
+                int radius=Math.clamp(p.data(),1,20);
+                var center=net.minecraft.core.BlockPos.containing(a);
+                var cursor=new net.minecraft.core.BlockPos.MutableBlockPos();
+                var fluid=net.minecraft.tags.FluidTags.WATER;
+                int rays=reduced?12:34;
+                for(int i=0;i<rays;i++){
+                    double t=i*TAU/rays+seed*.001;
+                    Vec3 prev=null;
+                    for(double j=.1;j<=radius*Math.min(1,age*.19);j+=.36){
+                        double bend=.17*Math.sin(j*4.2+i+Math.floor(age*.38));
+                        double x=a.x+Math.cos(t)*j+Math.sin(t)*bend,z=a.z+Math.sin(t)*j-Math.cos(t)*bend;
+                        cursor.set(x,center.getY(),z);
+                        var water=world.getFluidState(cursor);
+                        if(!water.is(fluid))break;
+                        Vec3 tip=new Vec3(x,center.getY()+water.getHeight(world,cursor)-.018,z);
+                        if(prev!=null){
+                            var mid=prev.lerp(tip,.5);
+                            if(!world.getFluidState(net.minecraft.core.BlockPos.containing(mid)).is(fluid))break;
+                            ribbon(prev,tip,.11,BLUE,.35*life);ribbon(prev,tip,.025,WHITE,life);
+                        }
+                        prev=tip;
+                    }
                 }
+            }
+            case RADAR -> ring(a.add(0,.08,0),UP,10*(1-life*life),0,TAU,.07,MINT,life);
+            case AURA -> {
+                var entity=world.getEntity(p.owner());if(entity==null)return;
+                Vec3 base=entity.getPosition(dt);
+                boolean local=p.owner()==me() && mc.options.getCameraType().isFirstPerson();
+                var rng=new Random(seed+(int)(age*.45));
+                for(int i=0;i<(local?2:5);i++){
+                    double angle=i*2.4+rng.nextDouble();
+                    Vec3 start=base.add(.46*Math.cos(angle),rng.nextDouble()*1.35,.46*Math.sin(angle));
+                    if(local)start=hand(p.owner(),a).add(.11*rng.nextDouble(),-.17,.06);
+                    Vec3 end=start.add(-.23*Math.sin(angle),local?.14:.54,.24*Math.cos(angle));
+                    channel(start,end,seed+i,5,local?.052:.17,local?.008:.021,life,1,1,age);
+                }
+            }
+            case VECTORIAL,MOLTEN,RIFT -> {
+                int color=p.kind()==MOLTEN?0x39ff9c:p.kind()==RIFT?0xb297ff:0x72deff;
+                if(a.distanceToSqr(b)>.02){
+                    Vec3 dir=b.subtract(a).normalize(),u=side(dir),v=dir.cross(u);
+                    if(p.kind()==MOLTEN){
+                        ribbon(a,b,.42*life,color,.36*life);ribbon(a,b,.095*life,WHITE,life);
+                        for(int j=0;j<5;j++)ring(a.lerp(b,(j+1)/6d),dir,.25+age*.034,j,.76*TAU,.028,color,life);
+                    } else if(p.kind()==RIFT) {
+                        for(Vec3 point:new Vec3[]{a,b})for(int j=0;j<5;j++){
+                            ring(point,dir,.5+.11*j,j+age*.14,4.7,.05,j==2?WHITE:color,life);
+                        }
+                    } else for(int j=0;j<11;j++){
+                        Vec3 offset=radial(u,v,j*2.4,.6+.5*life);
+                        ribbon(a.lerp(b,.45*age/16).add(offset),b.add(offset.scale(.2)),.034,color,life);
+                    }
+                }
+                for(int j=0;j<3;j++) ring(b,UP,(1-life)*(.65+j*.4),j+age*.07,5.8,.064,color,life);
+                flare(b,.95,color,life);
             }
             case SURGE,FINISH -> {
                 for(int i=0;i<4;i++)
@@ -408,7 +472,7 @@ final class FieldRenderer {
         boolean caster=p.kind()==ARC_FLASH || p.kind()==BEAM || p.kind()==PULL || (p.kind()==BOLT && p.data()==0);
         if(caster && p.owner()==me() && mc.options.getCameraType().isFirstPerson()) a=hand(p.owner(),a);
         Vec3 axis=b.subtract(a).normalize();
-        if(axis.lengthSqr()<.5) return;
+        if(axis.lengthSqr()<.5 && p.kind()!=CONDUCT && p.kind()!=VECTORIAL && p.kind()!=RIFT && p.kind()!=MOLTEN) return;
         int seed=p.owner()*31+(int)pulse.start()*15391+b.hashCode();
         if(p.kind()==ARC_FLASH || p.kind()==FORK) { discharge(pulse,a,b,seed,age,life); return; }
         if(p.kind()!=BEAM && p.kind()!=MOVE && p.kind()!=BOLT && p.kind()!=PULL) {

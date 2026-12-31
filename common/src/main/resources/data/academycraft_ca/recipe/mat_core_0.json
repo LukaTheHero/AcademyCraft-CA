@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:calc_chip"
+    },
+    {
+      "item": "academycraft_ca:constraint_plate"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:mat_core_0",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    },
+    {
+      "item": "academycraft_ca:energy_convert_component"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:ac_rf_input",
+    "count": 1
+  }
+}

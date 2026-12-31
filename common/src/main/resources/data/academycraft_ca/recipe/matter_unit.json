@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "item": "academycraft_ca:reinforced_iron_plate"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:matter_unit",
+    "count": 1
+  }
+}

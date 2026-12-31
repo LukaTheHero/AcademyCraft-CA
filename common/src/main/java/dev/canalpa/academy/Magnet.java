@@ -30,7 +30,7 @@ final class Magnet {
             int n=r.cargo.size();
             for(int i=0;i<n;i++) s.flight.add(new Projectile(p,r.cargo.get(i),i,n));
             fx(p,CLEAR,Vec3.ZERO,Vec3.ZERO,0);
-            sound(p,p.position(),SoundEvents.TRIDENT_THROW.value(),.85f,.72f);
+            sound(p,p.position(),Audio.WAVE,.75f,1.17f);
             Progress.train(p,Skill.MOVE);
             return;
         }
@@ -73,7 +73,7 @@ final class Magnet {
         s.flux.spend(cost+(r.cargo.size()-1)*45,12+4*r.cargo.size());
         s.flux.moveCD=Node.cooldown(nodes,12);
         broadcast(p);
-        sound(p,pos.getCenter(),SoundEvents.CONDUIT_ACTIVATE,.58f,1.45f);
+        sound(p,pos.getCenter(),Audio.LIFT,.7f,1f);
     }
     private static void broadcast(ServerPlayer p) {
         var cargo=Progress.record(p).cargo;
@@ -181,21 +181,21 @@ final class Magnet {
     // Only natural terrain is eligible. Protected or non-terrain center voxels stop the shot.
     static Vec3 tunnel(ServerPlayer p,int count) {
         var w=p.serverLevel();Vec3 a=p.getEyePosition(),dir=p.getLookAngle(),last=a;
-        int length=Node.range(Progress.nodes(p),16+count*6);
-        double radius=1.15+count*.42;
+        int length=Node.range(Progress.nodes(p),50+count*12);
+        double radius=2.75+count*.67;
         int r=(int)Math.ceil(radius);
         Set<BlockPos> visited=new HashSet<>();
         for(double t=.5;t<=length;t+=.5) {
             Vec3 center=a.add(dir.scale(t));BlockPos middle=BlockPos.containing(center);
-            if(!valid(p,middle,64)) break;
+            if(!valid(p,middle,128)) break;
             var core=w.getBlockState(middle);
-            if(!core.isAir() && !remove(p,middle,core)) break;
+            if(!core.isAir() && !core.canBeReplaced() && (core.hasBlockEntity() || !core.getCollisionShape(w,middle).isEmpty()) && !remove(p,middle,core)) break;
             last=center;
             if(t<2) continue;
             for(BlockPos raw:BlockPos.betweenClosed(middle.offset(-r,-r,-r),middle.offset(r,r,r))) {
                 if(!raw.closerToCenterThan(center,radius) || raw.getCenter().subtract(a).dot(dir)<1.5) continue;
                 BlockPos pos=raw.immutable();
-                if(!visited.add(pos) || !valid(p,pos,64)) continue;
+                if(!visited.add(pos) || !valid(p,pos,128)) continue;
                 BlockState state=w.getBlockState(pos);
                 if(!state.isAir()) remove(p,pos,state);
             }
@@ -204,7 +204,7 @@ final class Magnet {
     }
     private static boolean remove(ServerPlayer p,BlockPos pos,BlockState state) {
         var w=p.serverLevel();
-        return state.is(ROCK) && !state.hasBlockEntity() && state.getFluidState().isEmpty() &&
+        return (state.is(ROCK) || state.canBeReplaced()) && !state.hasBlockEntity() && state.getFluidState().isEmpty() &&
             state.getDestroySpeed(w,pos)>=0 && guard.before(p,pos,state) && w.getBlockState(pos)==state &&
             w.destroyBlock(pos,false,p);
     }

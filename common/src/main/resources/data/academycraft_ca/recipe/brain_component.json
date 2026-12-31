@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:calc_chip"
+    },
+    {
+      "item": "academycraft_ca:data_chip"
+    },
+    {
+      "item": "academycraft_ca:info_component"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:brain_component",
+    "count": 1
+  }
+}

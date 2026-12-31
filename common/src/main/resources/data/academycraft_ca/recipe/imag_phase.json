@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:crystal_low"
+    },
+    {
+      "item": "minecraft:water_bucket"
+    },
+    {
+      "item": "academycraft_ca:reso_crystal"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:imag_phase",
+    "count": 1
+  }
+}

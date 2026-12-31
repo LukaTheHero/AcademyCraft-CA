@@ -1,0 +1,9 @@
+{
+  "loader": "neoforge:obj",
+  "model": "academycraft_ca:models/block/imag_fusor.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "academycraft_ca:block/ca_graphite"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:wafer"
+    },
+    {
+      "item": "academycraft_ca:wafer"
+    },
+    {
+      "item": "academycraft_ca:imag_silicon_ingot"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:silbarn",
+    "count": 1
+  }
+}

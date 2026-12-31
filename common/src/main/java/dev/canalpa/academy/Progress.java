@@ -19,34 +19,42 @@ final class Progress extends SavedData {
     static final class Record {
         long nodes=Node.START;
         int xp,output=20,count=1;
-        boolean nova;
+        boolean nova,follow;
+        int discipline;
+        int[] tuning=Tuning.defaults();
+        long[] trees=new long[5];
+        int[] earned=new int[5];
+        void select(int id) {
+            trees[discipline]=nodes; earned[discipline]=xp;
+            discipline=id; nodes=trees[id]|Node.START;xp=earned[id];
+        }
         final List<Cargo> cargo=new ArrayList<>();
-        boolean available(Node n) {return n.reachable(nodes) && Node.points(nodes,xp)>0;}
+        boolean available(Node n) {return n.reachable(nodes,discipline) && Node.points(nodes,xp)>0;}
     }
     static Record record(ServerPlayer p) {
         return get(p).records.computeIfAbsent(p.getUUID(),id -> new Record());
     }
-    static long nodes(ServerPlayer p) {return p.isCreative()?Node.FULL:record(p).nodes;}
+    static long nodes(ServerPlayer p) {var r=record(p);return r.discipline==0?0:Electromaster.boosted(p)?Node.FULL:r.nodes;}
     static boolean knows(ServerPlayer p,Skill k) {return k.node().has(nodes(p));}
     static boolean has(ServerPlayer p,Node n) {return n.has(nodes(p));}
     static boolean unlock(ServerPlayer p,Node n) {
         Record r=record(p);
-        if(p.isCreative() || !r.available(n)) return false;
+        if(r.discipline==0 || Electromaster.boosted(p) || !r.available(n)) return false;
         r.nodes|=n.bit();
         dirty(p);return true;
     }
     static void dirty(ServerPlayer p) {get(p).setDirty();}
     static void train(ServerPlayer p,Skill k) {
-        if(!p.isCreative()) grant(p,Math.max(10,k.tier*5));
+        if(record(p).discipline!=0 && !Electromaster.boosted(p)) grant(p,Math.max(10,k.tier*5));
     }
     static void grant(ServerPlayer p,int amount) {
         Record r=record(p);
-        int before=r.xp;
+        if(r.discipline==0) return; int before=r.xp;
         r.xp=Math.clamp((long)before+amount,0,Node.MAX_XP);
         if(before!=r.xp) {
             dirty(p);
             if(before/Node.PER_POINT<r.xp/Node.PER_POINT)
-                Electromaster.hint(p,"Electromaster   /   "+Node.points(r.nodes,r.xp)+" points available");
+                Electromaster.hint(p,Discipline.names[r.discipline]+"   /   "+Node.points(r.nodes,r.xp)+" points available");
         }
     }
     private static long route(Node n) {
@@ -61,6 +69,14 @@ final class Progress extends SavedData {
                 UUID id=UUID.fromString(key);
                 Record r=new Record();
                 CompoundTag t=entries.getCompound(key);
+                r.discipline=version>=4?Math.clamp(t.getInt("class"),0,4):1;
+                r.follow=t.getBoolean("follow");
+                for(int j=1;j<=4;j++) {
+                    r.trees[j]=t.getLong("tree"+j)&Node.FULL;
+                    r.earned[j]=Math.clamp(t.getInt("xp"+j),0,Node.MAX_XP);
+                }
+                for(Tuning knob:Tuning.values()) if(t.contains(knob.name()))
+                    r.tuning[knob.ordinal()]=Math.clamp(t.getInt(knob.name()),knob.min(),knob.max);
                 if(t.contains("output")) r.output=Math.clamp(t.getInt("output"),0,100);
                 if(version>=3) {
                     CompoundTag nodes=t.getCompound("nodes");
@@ -96,6 +112,9 @@ final class Progress extends SavedData {
             CompoundTag t=new CompoundTag(),nodes=new CompoundTag();
             for(Node n:Node.ALL) if(n.has(r.nodes)) nodes.putBoolean(n.name(),true);
             t.put("nodes",nodes);
+            t.putInt("class",r.discipline);t.putBoolean("follow",r.follow);
+            for(int j=1;j<=4;j++){t.putLong("tree"+j,r.trees[j]);t.putInt("xp"+j,r.earned[j]);}
+            for(Tuning key:Tuning.values()) t.putInt(key.name(),r.tuning[key.ordinal()]);
             t.putInt("xp",r.xp);t.putInt("output",r.output);t.putInt("count",r.count);
             t.putBoolean("nova",r.nova);
             ListTag cargo=new ListTag();
@@ -107,7 +126,7 @@ final class Progress extends SavedData {
             t.put("cargo",cargo);
             entries.put(id.toString(),t);
         });
-        tag.put("players",entries);tag.putInt("version",3);
+        tag.put("players",entries);tag.putInt("version",4);
         return tag;
     }
 }

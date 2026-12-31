@@ -1,0 +1,42 @@
+{
+  "loader": "neoforge:obj",
+  "model": "academycraft_ca:models/block/phase_gen.obj",
+  "automatic_culling": false,
+  "emissive_ambient": false,
+  "textures": {
+    "particle": "academycraft_ca:block/ca_graphite"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        27,
+        44,
+        0
+      ],
+      "scale": [
+        0.64,
+        0.64,
+        0.64
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    },
+    "thirdperson_righthand": {
+      "scale": [
+        0.36,
+        0.36,
+        0.36
+      ]
+    }
+  }
+}

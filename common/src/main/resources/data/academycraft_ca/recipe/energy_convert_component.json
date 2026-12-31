@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:calc_chip"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:energy_convert_component",
+    "count": 1
+  }
+}

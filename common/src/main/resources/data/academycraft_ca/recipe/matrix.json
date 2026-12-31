@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "academycraft_ca:mat_core_2"
+    },
+    {
+      "item": "academycraft_ca:resonance_component"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:matrix",
+    "count": 1
+  }
+}

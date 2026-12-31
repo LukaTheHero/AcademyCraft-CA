@@ -6,48 +6,45 @@ import static dev.canalpa.academy.Optics.*;
 import static dev.canalpa.academy.FieldClient.*;
 
 final class Sight {
-    static final Layer status=new Layer("status",321,148),aim=new Layer("sight",410,156),
+    static final Layer status=new Layer("status",354,161),aim=new Layer("sight",410,156),
         signal=new Layer("signal",40,40),note=new Layer("notice",660,52);
     static String message="";
     static long until;
     static void render(GuiGraphics g) {
         int w=mc.getWindow().getWidth(),h=mc.getWindow().getHeight();
         double scale=Terminal.pixelScale();
+        int id=tree.discipline();
         int key=Objects.hash(cp,maxCP,heat,lock,compact,java.util.Arrays.hashCode(cooldowns),tree.nodes(),tree.infinite(),
-            tree.output(),tree.nova(),skills.stream().map(FieldClient::label).toList(),label(guide));
-        status.show(g,19*scale,18*scale,scale,key,o -> {
-            int width=compact?166:311;
+            id,tree.nova(),tree.follow(),skills.stream().map(FieldClient::label).toList(),label(guide),label(tune));
+        if(id>0)status.show(g,20*scale,16*scale,scale,key,o -> {
             int c=lock>0?HOT:ICE;
-            o.wash(0,0,width,compact?23:137,0xd2021225,0x92092440);
-            o.rule(0,1,width);
-            int y=compact?8:38;
-            for(int i=0;i<5;i++) {
-                int len=(width-30)/5,xx=10+i*(len+2);
-                o.rect(xx,y,len,4,LINE);
-                o.rect(xx,y,len*Math.clamp(cp*5d/maxCP-i,0,1),4,c);
+            int h0=compact?62:153;
+            o.round(0,0,344,h0,15,0xb05bb8eb);
+            o.round(1,1,342,h0-2,14,0xfa051629);
+            o.glow(70,3,105,0x403691c5);
+            o.line(ICE,1.5,17,1,195,1,202,5,243,5,249,1,300,1);
+            o.text(""+cp,13,37,TITLE,33,c);
+            o.text("CP   /   "+maxCP,14,52,MEDIUM,10,MUTED);
+            o.text(Discipline.names[id].toUpperCase(java.util.Locale.ROOT),86,22,TITLE,17,WHITE);
+            o.right(tree.infinite()?"INF":"LV 0"+Node.level(tree.nodes()),328,21,MEDIUM,11,ICE);
+            for(int i=0;i<26;i++){
+                int x=91+i*7;
+                o.fill(i<26d*cp/maxCP?BLUE:0x33489ddc,x,29,x+5,29,x+3,34,x-2,34);
+                o.fill(i<26d*heat/100?HOT:0x33489ddc,x,44,x+5,44,x+3,48,x-2,48);
             }
-            o.rect(10,y+8,width-22,2,0x8844627e);
-            o.rect(10,y+8,(width-22)*heat/100d,2,HOT);
-            if(compact) return;
-            o.icon(19,21,Skill.ARC,c,.57);
-            o.text(lock>0?"OVERLOAD":"LV 0"+Node.level(tree.nodes())+"   /   ARC "+tree.output()+"%",34,26,MEDIUM,14,c);
-            o.right(tree.infinite()?"INFINITE":cp+" CP",298,27,TITLE,19,WHITE);
-            for(Skill skill:Skill.ALL) {
-                int i=skill.ordinal(),x=10+i%3*100,row=68+26*(i/3);
-                String label=bind(skill);
-                int color=knows(skill)?ICE:0x8099b1bf;
-                if(label.length()<=3) o.text(label,x,row+4,MEDIUM,Math.min(14,353f/o.width(label,MEDIUM,14)),color);
-                else {
-                    String keyName=label.replace("LEFT ","L ").replace("RIGHT ","R ").replace("BUTTON ","").replace("MOUSE ","M").replace("NUMPAD ","N");
-                    int split=keyName.indexOf(' ');
-                    if(split>0) {
-                        o.text(keyName.substring(0,split),x,row-1,MEDIUM,9,color);
-                        o.text(keyName.substring(split+1),x,row+8,MEDIUM,Math.min(9,231f/o.width(keyName.substring(split+1),MEDIUM,9)),color);
-                    } else o.text(keyName,x,row+4,MEDIUM,Math.min(11,297f/o.width(keyName,MEDIUM,11)),color);
-                }
-                if(cooldowns[i]>0) o.text(((cooldowns[i]+19)/20)+"s",x+28,row+4,BODY,12,MUTED);
-                else o.icon(x+37,row,skill,color,.55);
-                o.text(skill==Skill.STRIKE && tree.nova()?"Wave":skill.shortName,x+51,row+4,MEDIUM,12,knows(skill)?WHITE:color);
+            o.right(100*cp/maxCP+"%",328,36,MEDIUM,11,WHITE);
+            o.right(heat+"%",328,51,MEDIUM,11,heat>70?HOT:MUTED);
+            if(compact)return;
+            for(Skill skill:Skill.ALL){
+                int i=skill.ordinal(),x=10+(i%3)*109,y=60+(i/3)*29;
+                boolean ready=knows(skill) && cooldowns[i]==0;
+                int color=ready?WHITE:knows(skill)?ICE:0xff658096;
+                o.round(x,y,104,25,6,ready?0xb8143a59:0x90102338);
+                o.icon(x+13,y+13,skill,ready?ICE:color,.43);
+                String name=id==1?(skill==Skill.STRIKE && tree.nova()?"Wave":skill==Skill.STORM && tree.follow()?"Front":skill.shortName):
+                    Discipline.shortName(id,skill);
+                String line=bind(skill)+"  "+(cooldowns[i]>0?((cooldowns[i]+19)/20)+"s":name);
+                o.text(line,x+25,y+17,MEDIUM,Math.min(12,880f/o.width(line,MEDIUM,12)),color);
             }
         });
         for(Visual point:signals) {
@@ -67,7 +64,7 @@ final class Sight {
         Visual charge=charges.get(me()),job=labs.get(me());
         boolean flip=charge!=null && charge.msg().kind()==Protocol.FLIP;
         boolean ready=charge!=null && charge.age(0)>=(flip?Flux.WINDOW:Flux.CHARGE_TICKS);
-        String text=charge!=null?(flip?ready?label(rail)+"     FIRE":"TOSS":ready?"RELEASE":"CHARGING"):
+        String text=charge!=null?(flip?ready?label(mc.options.keyUse)+"     FIRE":"TOSS":ready?"RELEASE":"CHARGING"):
             fields.containsKey(me())?clusters.getOrDefault(me(),java.util.List.of()).size()+" held    "+label(magnet)+"   Throw     "+label(mc.options.keyShift)+" + "+label(magnet)+"   Return":
             storms.containsKey(me())?"Thunderfall      "+bind(Skill.STORM)+"   Cancel":
             job!=null?"Developing     "+(int)(100*job.age(0)/job.duration())+"%":"";
@@ -91,11 +88,10 @@ final class Sight {
                 o.mid(text,205,144,MEDIUM,size,c);
             });
         }
-        if(!message.isEmpty() && tick<until) note.show(g,w*.5-330*scale,h*.5+104*scale,scale,message,o -> {
-            float size=Math.min(16,9900f/o.width(message,MEDIUM,16));
-            double length=o.width(message,MEDIUM,size)+36;
-            o.rect(330-length/2,5,length,38,0xc7082038);
-            o.mid(message,330,30,MEDIUM,size,WHITE);
+        if(!message.isEmpty() && tick<until) note.show(g,w*.5-330*scale,h*.063,scale,message,o -> {
+            float size=Math.min(12,7440f/o.width(message,MEDIUM,12));
+            o.mid(message,330,25,MEDIUM,size,0xb3050e1b);
+            o.mid(message,330,24,MEDIUM,size,0xecf4fcff);
         });
     }
 }

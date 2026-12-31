@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:reinforced_iron_plate"
+    },
+    {
+      "item": "academycraft_ca:reinforced_iron_plate"
+    },
+    {
+      "item": "academycraft_ca:reinforced_iron_plate"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:windgen_fan",
+    "count": 1
+  }
+}

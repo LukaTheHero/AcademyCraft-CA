@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "academycraft_ca:energy_unit"
+    },
+    {
+      "item": "minecraft:redstone_torch"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:node_basic",
+    "count": 1
+  }
+}

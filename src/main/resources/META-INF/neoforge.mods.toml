@@ -3,11 +3,11 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="academycraft_ca"
-version="0.3.0-alpha.3"
+version="0.4.0-alpha.4"
 displayName="AcademyCraft-CA"
 authors="LukaTheHero"
 displayURL="https://github.com/LukaTheHero/AcademyCraft-CA"
-description='''Canalpa Edition • Electromaster field test. Press J to open your ability terminal.'''
+description='''Canalpa Edition • NeoForge field test. Press J for the Developer or R for Quick Tune.'''
 [[dependencies.academycraft_ca]]
 modId="neoforge"
 type="required"

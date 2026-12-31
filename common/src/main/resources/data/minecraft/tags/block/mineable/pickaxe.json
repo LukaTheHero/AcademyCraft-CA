@@ -1,6 +1,27 @@
 {
   "replace": false,
   "values": [
+    "academycraft_ca:solar_gen",
+    "academycraft_ca:windgen_base",
+    "academycraft_ca:windgen_pillar",
+    "academycraft_ca:windgen_main",
+    "academycraft_ca:phase_gen",
+    "academycraft_ca:cat_engine",
+    "academycraft_ca:node_basic",
+    "academycraft_ca:node_standard",
+    "academycraft_ca:node_advanced",
+    "academycraft_ca:matrix",
+    "academycraft_ca:metal_former",
+    "academycraft_ca:imag_fusor",
+    "academycraft_ca:ability_interferer",
+    "academycraft_ca:ac_rf_input",
+    "academycraft_ca:ac_rf_output",
+    "academycraft_ca:machine_frame",
+    "academycraft_ca:constraint_metal",
+    "academycraft_ca:crystal_ore",
+    "academycraft_ca:imagsil_ore",
+    "academycraft_ca:reso_ore",
+    "academycraft_ca:imag_phase",
     "academycraft_ca:ability_developer"
   ]
 }

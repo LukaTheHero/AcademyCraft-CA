@@ -37,11 +37,13 @@ public final class ShaderLink {
             float cloud = exp2(-radial * (1.25 + 0.64 * vapour)) * (0.83 + 0.4 * vapour);
             float scatter = exp2(-radial * 0.19);
             float core = exp2(-radial * (beam ? 56.0 : 20.0));
-            vec3 edge = warm ? vec3(1.0, 0.15, 0.037) : storm ? vec3(0.49, 0.1, 1.0) : vec3(0.016, 0.43, 1.0);
-            vec3 hot = warm ? vec3(1.0, 0.74, 0.30) : storm ? vec3(0.97, 0.72, 1.0) : vec3(0.32, 0.97, 1.0);
+            vec3 edge = warm ? vec3(1.0, 0.15, 0.037) : storm ? vec3(0.01, 0.32, 1.0) : vec3(0.016, 0.43, 1.0);
+            vec3 hot = warm ? vec3(1.0, 0.74, 0.30) : storm ? vec3(0.63, 0.94, 1.0) : vec3(0.32, 0.97, 1.0);
             float intensity = min(abs(b.w) * 0.16, 1.25) * smoothstep(0.08, 0.58, t) *
                 (1.0 - smoothstep(depth, depth + 1.0, t));
-            if (kind == 21.0 || kind == 23.0 || kind == 12.0 || kind == 13.0) {
+            if (kind == 27.0) { edge = vec3(.05, 1., .42); hot = vec3(.66, 1., .86); }
+            if (kind == 28.0) { edge = vec3(.48, .18, 1.); hot = vec3(.86, .77, 1.); }
+            if (kind == 30.0 || kind == 22.0 || storm || kind == 21.0 || kind == 23.0 || kind == 12.0 || kind == 13.0) {
                 core = 0.0;
                 cloud *= 0.38;
             }
@@ -75,7 +77,9 @@ public final class ShaderLink {
             float attenuation = max(0.0, 1.0 - d2 / (radius * radius));
             float facing = max(0.0, dot(normal, delta * inversesqrt(d2)));
             vec3 spectrum = endPoint.w < 0.0 ? vec3(1.0, 0.42, 0.09) : vec3(0.09, 0.53, 1.0);
-            if (kind == 15.0 || kind == 16.0) spectrum = vec3(0.50, 0.21, 1.0);
+            if (kind == 15.0 || kind == 16.0) spectrum = vec3(0.055, 0.52, 1.0);
+            if (kind == 27.0) spectrum = vec3(.05,1.,.45);
+            if (kind == 28.0) spectrum = vec3(.56,.28,1.);
             if (kind == 9.0 || kind == 12.0 || kind == 13.0 || kind == 14.0) spectrum = vec3(0.06, 1.0, 0.85);
             return spectrum * abs(endPoint.w) * attenuation * attenuation *
                 (0.18 + 0.82 * facing) / (1.0 + 0.24 * d2);
@@ -134,9 +138,13 @@ public final class ShaderLink {
                 case BEAM -> -6.6f-p.data()*1.5f;
                 case WAVE -> 6.8f;
                 case FLIGHT,LAND -> 2.6f;
-                case TEMPEST -> 13;
-                case LIGHTNING -> 8;
-                case CONDUCT -> 5;
+                case MOLTEN -> 5;
+                case RIFT -> 3;
+                case VECTORIAL -> 3.4f;
+                case AURA -> .68f;
+                case TEMPEST -> 7;
+                case LIGHTNING -> 6;
+                case CONDUCT -> 1.9f;
                 case RADAR -> 1.7f;
                 case BOLT,PULL,MOVE,SURGE,FINISH -> 2.5f;
                 default -> 0;
@@ -157,7 +165,7 @@ public final class ShaderLink {
             }
             if(p.kind()==LIGHTNING || p.kind()==TEMPEST) {
                 Vec3 toward=p.to().subtract(mc.gameRenderer.getMainCamera().getPosition()).normalize().scale(-.63);
-                a=a.add(toward); b=b.add(toward);
+                b=b.add(toward); a=b.add(0,.38,0);
             }
             if(p.kind()==ARC_FLASH && (visual.age(0)==3 || visual.age(0)==7)) f*=.58f;
             return new Light(a,b,Math.min(13,4+Math.abs(f)*.65f),f*life,p.kind());
@@ -175,7 +183,7 @@ public final class ShaderLink {
             }
             for(var v:storms.values()) {
                 Vec3 p=v.msg().from().add(0,.5,0);
-                return new Light(p,p.add(0,4,0),7,v.age(0)*.085f,WARNING);
+                return new Light(p,p.add(0,.28,0),7,v.age(0)*.085f,WARNING);
             }
         }
         if(slot!=0) {

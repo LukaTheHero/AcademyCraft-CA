@@ -14,15 +14,17 @@ final class FieldClient {
     static final Minecraft mc=Minecraft.getInstance();
     static Consumer<Action> send;
     static final KeyMapping arc=key("arc",GLFW.GLFW_KEY_G),magnet=key("magnet",GLFW.GLFW_KEY_V),
-        rail=key("rail",GLFW.GLFW_KEY_B),guide=key("guide",GLFW.GLFW_KEY_J);
+        rail=key("rail",GLFW.GLFW_KEY_B),tune=key("tune",GLFW.GLFW_KEY_R),guide=key("guide",GLFW.GLFW_KEY_J);
     static final List<KeyMapping> skills=List.of(arc,key("current",GLFW.GLFW_KEY_H),key("pull",GLFW.GLFW_KEY_Z),
         magnet,key("scan",GLFW.GLFW_KEY_N),key("body",GLFW.GLFW_KEY_I),
         key("strike",GLFW.GLFW_KEY_Y),rail,key("storm",GLFW.GLFW_KEY_U));
     static int cp=1000,maxCP=1000,heat,lock,arcCD,moveCD,railCD;
     static int[] cooldowns=new int[Skill.ALL.length];
     static Tree tree=empty();
-    static Tree empty() {return new Tree(Node.START,0,new int[9],-1,-1,0,false,20,1,false,false);}
+    static Tree empty() {return new Tree(0,0,new int[9],-1,-1,0,false,20,1,false,false,0,Tuning.defaults(),false);}
     static boolean knows(Skill k) {return k.node().has(tree.nodes());}
+    static Skill last=Skill.ARC;
+    static long repeatArc,repeatCurrent;
     static boolean compact,reduced,active;
     static long tick;
     static ClientLevel world;
@@ -38,7 +40,7 @@ final class FieldClient {
     static KeyMapping key(String name,int key) {
         return new KeyMapping("key.academycraft_ca."+name,key,"key.categories.academycraft_ca");
     }
-    static List<KeyMapping> keys() { return java.util.stream.Stream.concat(skills.stream(),java.util.stream.Stream.of(guide)).toList(); }
+    static List<KeyMapping> keys() { return java.util.stream.Stream.concat(skills.stream(),java.util.stream.Stream.of(guide,tune)).toList(); }
     static String label(KeyMapping key) { return key.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT); }
     static String bind(Skill k) { return label(skills.get(k.ordinal())); }
     static final Map<Integer,List<Visual>> clusters=new HashMap<>();
@@ -47,7 +49,7 @@ final class FieldClient {
         if(world!=mc.level || owner!=me()) {
             world=mc.level;
             owner=me();
-            held=false; active=false; tick=0;
+            held=false; active=false; tick=repeatArc=repeatCurrent=0;
             tree=empty(); Sight.message=""; clusters.clear(); Arrays.fill(cooldowns,0); labs.clear(); storms.clear(); signals.clear();
             pulses.clear(); fields.clear(); charges.clear();
         }
@@ -96,7 +98,8 @@ final class FieldClient {
                     case ARC_FLASH,FORK -> 14;
                     case CONDUCT -> 23;
                     case SURGE,TEMPEST -> 30;
-                    case WAVE -> 16;
+                    case AURA -> 7;
+                    case MOLTEN,RIFT,VECTORIAL,WAVE -> 16;
                     case MOVE,PULL,LAND -> 12;
                     case FLIGHT -> 2;
                     default -> 8;
@@ -129,9 +132,20 @@ final class FieldClient {
         }
         if(guide.consumeClick()) { send.accept(new Action(REFRESH)); mc.setScreen(new Terminal()); return; }
         if(!active) return;
-        if(arc.consumeClick()) send.accept(new Action(ARC));
+        if(tune.consumeClick()){mc.setScreen(new Terminal(true));return;}
+        if(tree.discipline()!=1) {
+            for(Skill k:Skill.ALL) if(skills.get(k.ordinal()).consumeClick() && tree.discipline()>0)
+                send.accept(new Action(CAST+k.ordinal()));
+            return;
+        }
+        if(arc.consumeClick() || arc.isDown() && Node.SUSTAIN.has(tree.nodes()) && tick>=repeatArc){
+            repeatArc=tick+12;send.accept(new Action(ARC));
+        }
+        if(skills.get(1).consumeClick() || skills.get(1).isDown() && tick>=repeatCurrent && knows(Skill.CURRENT) && cooldowns[1]==0){
+            repeatCurrent=tick+12;send.accept(new Action(CAST+1));
+        }
         if(magnet.consumeClick()) send.accept(new Action(mc.player.isShiftKeyDown()?CANCEL:MAGNET));
-        for(Skill k:Skill.ALL) if(k!=Skill.ARC && k!=Skill.MOVE && k!=Skill.RAIL &&
+        for(Skill k:Skill.ALL) if(k!=Skill.CURRENT && k!=Skill.ARC && k!=Skill.MOVE && k!=Skill.RAIL &&
                 skills.get(k.ordinal()).consumeClick()) send.accept(new Action(CAST+k.ordinal()));
         boolean down=rail.isDown(), tapped=rail.consumeClick();
         if(!held && (down || tapped)) send.accept(new Action(CHARGE));

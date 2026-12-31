@@ -23,22 +23,26 @@ final class Powers {
         switch(k) {
             case CURRENT -> {
                 if(!(p.pick(6,1,false) instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK ||
-                        DeveloperBlock.energy(p,hit.getBlockPos())<0) {
-                    hint(p,"Aim at an Ability Developer within 6 blocks"); return;
-                }
+                        !valid(p,hit.getBlockPos(),7)) { hint(p,"Aim at an RF machine within 6 blocks"); return; }
                 BlockPos pos=hit.getBlockPos();
-                int add=Node.TRANSFER.has(nodes) && DeveloperBlock.energy(p,pos)<14?2:1;
-                if(!DeveloperBlock.adjust(p,pos,drain?-1:add)) {
-                    hint(p,drain?"Developer empty":"Developer full • Sneak and use Charging to draw power"); return;
+                var cap=net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK;
+                var store=p.level().getCapability(cap,pos,hit.getDirection());
+                if(store==null) store=p.level().getCapability(cap,pos,null);
+                if(store==null) {hint(p,"This face has no RF connection");return;}
+                int rf=Node.TRANSFER.has(nodes)?2000:1000;
+                if(drain){
+                    int gain=Node.DRAW.has(nodes)?65:40;
+                    int room=s.flux.max()-s.flux.cp;
+                    if(room==0){hint(p,"CP full");return;}
+                    int amount=store.extractEnergy(Math.min(1000,(room*1000+gain-1)/gain),true);
+                    if(amount*gain<1000){hint(p,"No RF available");return;}
+                    s.flux.cp=Math.min(s.flux.max(),s.flux.cp+store.extractEnergy(amount,false)*gain/1000);
+                    s.cooldowns[k.ordinal()]=s.flux.infinite?0:Node.cooldown(nodes,k.cooldown);
+                    fx(p,BOLT,eye,pos.getCenter(),0);return;
                 }
+                if(store.receiveEnergy(rf,false)<=0){hint(p,"Machine full or input disabled");return;}
                 fx(p,BOLT,eye,pos.getCenter(),0);
-                sound(p,eye,SoundEvents.RESPAWN_ANCHOR_CHARGE,.4f,drain?.9f:1.65f);
-                hint(p,"Developer   "+DeveloperBlock.energy(p,pos)+" / 15");
-                if(drain) {
-                    s.flux.cp=Math.min(s.flux.max(),s.flux.cp+(Node.DRAW.has(nodes)?65:40));
-                    s.cooldowns[k.ordinal()]=s.flux.infinite?0:Node.cooldown(s.flux.nodes,k.cooldown);
-                    return;
-                }
+                sound(p,eye,Audio.CORONA,.24f,1.65f);
             }
             case PULL -> {
                 int reach=Node.range(nodes,Node.VECTOR.has(nodes)?26:18);
@@ -56,24 +60,24 @@ final class Powers {
             }
             case SCAN -> scan(p);
             case BODY -> {
-                for(var effect:List.of(MobEffects.MOVEMENT_SPEED,MobEffects.JUMP,MobEffects.DAMAGE_RESISTANCE,
-                        MobEffects.REGENERATION,MobEffects.DAMAGE_BOOST))
-                    p.addEffect(new MobEffectInstance(effect,Node.PULSE.has(nodes)?360:240,effect==MobEffects.MOVEMENT_SPEED?1:0,false,false));
+                s.body=Node.PULSE.has(nodes)?360:240;Enhancement.apply(p,s);
                 if(Node.REPAIR.has(nodes)) p.heal(6);
                 fx(p,SURGE,p.position(),eye,0);
-                sound(p,eye,SoundEvents.BEACON_POWER_SELECT,.65f,1.15f);
+                sound(p,eye,Audio.CORONA,.58f,1.08f);
             }
             case STRIKE,STORM -> {
                 boolean storm=k==Skill.STORM;
-                Vec3 end=p.pick(Node.range(nodes,storm?38:24),1,false).getLocation();
+                Vec3 end=p.pick(Node.range(nodes,storm?38:24),1,true).getLocation();
                 var hit=ProjectileUtil.getEntityHitResult(p.level(),p,eye,end,new AABB(eye,end).inflate(1),
                     e -> e instanceof LivingEntity l && combatTarget(p,l),.24f);
                 if(hit!=null) end=hit.getEntity().getBoundingBox().getCenter();
                 if(storm) {
+                    s.volleys=Node.ROAM.has(nodes) && Progress.record(p).follow?5:0;
+                    if(s.volleys>0) end=p.position().add(0,.6,0);
                     s.target=end;
                     s.storm=Node.FLASH.has(nodes)?20:40;
-                    fx(p,WARNING,end,eye,s.storm);
-                    sound(p,eye,SoundEvents.BEACON_ACTIVATE,.7f,.66f);
+                    fx(p,WARNING,end,new Vec3(Tuning.STORM.get(Progress.record(p).tuning,nodes),s.volleys,0),s.storm);
+                    sound(p,eye,Audio.WINDUP,.65f,s.storm==20?1.8f:1f);
                     return;
                 }
                 strike(p,s,false,end);
@@ -93,17 +97,26 @@ final class Powers {
         long nodes=Progress.nodes(p);
         boolean wave=!storm && Node.NOVA.has(nodes) && Progress.record(p).nova;
         if(wave) end=p.position().add(0,1,0);
-        if(!Progress.knows(p,k) || !s.flux.ready(k.cost) || !p.level().hasChunkAt(BlockPos.containing(end))) return;
-        int radius=storm?(Node.EYE.has(nodes)?10:7):wave?9:3;
+        boolean moving=storm && s.volleys>0;
+        boolean initial=!moving || s.volleys==5;
+        if(!Progress.knows(p,k) || (initial && !s.flux.ready(k.cost)) || !p.level().hasChunkAt(BlockPos.containing(end))) return;
+        int radius=storm?Tuning.STORM.get(Progress.record(p).tuning,nodes):wave?9:3;
+        var lightning=new Lightning(p);
+        var wet=Discharge.waterAt(p,end);
+        float base=storm?(moving?16:44)*(Node.FLASH.has(nodes)?1.25f:1f):wave?17:22;
+        if(wet!=null) Discharge.conduct(p,wet,storm?Math.min(20,radius+4):wave?14:10,
+            Node.damage(nodes,s.flux.cp,base),lightning);
+        else lightning.impact(end);
         Vec3 center=end.add(p.getEyePosition().subtract(end).normalize().scale(.08));
         for(var e:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(radius),
                 e -> combatTarget(p,e))) {
             Vec3 to=e.getBoundingBox().getCenter();
             double d=to.distanceTo(center);
-            if(d>radius || (!wave && d>1.2 && !(e instanceof Monster))) continue;
+            if(d>radius || (!wave && !storm && d>1.2 && !(e instanceof Monster))) continue;
             if(p.level().clip(new ClipContext(center,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p))
                     .getType()!=HitResult.Type.MISS) continue;
-            float damage=storm?(float)(44-3.4*d)*(Node.FLASH.has(nodes)?1.25f:1f):wave?17:d<1.2?22:9;
+            float damage=storm?base*(1-.55f*(float)d/radius):wave?17:d<1.2?22:9;
+            lightning.touch(e);
             e.hurt(p.damageSources().playerAttack(p),Node.damage(nodes,s.flux.cp,damage));
             if(wave) e.push(to.subtract(center).normalize().scale(1.5).add(0,.3,0));
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,storm || Node.STUN.has(nodes)?80:40,4));
@@ -111,8 +124,9 @@ final class Powers {
         }
         if(wave) fx(p,WAVE,p.position(),end,radius);
         else fx(p,storm?TEMPEST:LIGHTNING,end.add(0,storm?34:15,0),end,radius);
-        sound(p,end,SoundEvents.TRIDENT_THUNDER.value(),storm?1.1f:.7f,storm?.74f:1.35f);
-        spend(p,s,k,storm?58:24);
+        sound(p,end,wave?Audio.WAVE:Audio.THUNDER,moving?.52f:storm?1.1f:.7f,storm?.91f:1.28f);
+        if(initial)spend(p,s,k,storm?58:24);
+        if(moving && --s.volleys>0) s.storm=20;
         syncTree(p,s);
     }
     private static void scan(ServerPlayer p) {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:node_basic"
+    },
+    {
+      "item": "academycraft_ca:energy_unit"
+    },
+    {
+      "item": "academycraft_ca:resonance_component"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:node_standard",
+    "count": 1
+  }
+}

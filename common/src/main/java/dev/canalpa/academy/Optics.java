@@ -14,7 +14,7 @@ import static dev.canalpa.academy.FieldClient.mc;
 final class Optics {
     static final int WHITE=0xfff1fbff,ICE=0xff8adfff,BLUE=0xff44baff,MUTED=0xffa4c6de,
         LINE=0x6657bcff,DARK=0xff06182a,HOT=0xffff957c;
-    static final Font BODY=load("inter-regular"),MEDIUM=load("inter-semibold"),TITLE=load("interdisplay-bold");
+    static final Font BODY=load("space-grotesk"),MEDIUM=load("chakra-petch"),TITLE=load("barlow-condensed").deriveFont(java.awt.geom.AffineTransform.getShearInstance(-.13,0));
     private static Font load(String file) {
         try(var in=Optics.class.getResourceAsStream("/assets/academycraft_ca/type/"+file+".ttf")) {
             return Font.createFont(Font.TRUETYPE_FONT,in);
@@ -75,6 +75,9 @@ final class Optics {
     final Graphics2D g;
     Optics(Graphics2D g) {this.g=g;}
     static Color col(int c) {return new Color(c,true);}
+    void round(double x,double y,double w,double h,double r,int c) {
+        g.setColor(col(c));g.fill(new RoundRectangle2D.Double(x,y,w,h,r*2,r*2));
+    }
     void rect(double x,double y,double w,double h,int c) {
         g.setColor(col(c));g.fill(new Rectangle2D.Double(x,y,w,h));
     }
@@ -129,6 +132,40 @@ final class Optics {
     void icon(int x,int y,Skill k,int c,double scale) {
         var save=g.getTransform();
         g.translate(x,y);g.scale(scale,scale);
+        int group=FieldClient.tree.discipline();
+        if(group>1){
+            int slot=k.ordinal();
+            if(group==2){
+                if(slot==3){line(c,2,-16,-10,0,-16,16,-10,12,7,0,17,-12,7,-16,-10);}
+                else if(slot==4){fill(c,-14,12,0,-18,14,12,0,4);line(c,2,0,8,0,17);}
+                else {
+                    arc(0,0,5+(slot%3),0,360,2,c);
+                    int count=2+slot%5;
+                    for(int i=0;i<count;i++){
+                        double t=Math.PI*2*i/count-.6;
+                        line(c,2.4,9*Math.cos(t),9*Math.sin(t),17*Math.cos(t),17*Math.sin(t));
+                    }
+                    if(slot>4)arc(0,0,16,50,240,1.4,c);
+                }
+            }else if(group==3){
+                arc(-9,0,9,67,226,2,c);arc(9,0,9,-113,226,2,c);
+                if(slot==4){arc(0,-5,6,0,360,2,c);line(c,2,-6,-4,0,14,6,-4);}
+                else if(slot==3){line(c,2,0,-9,8,-4,8,5,0,10,-8,5,-8,-4,0,-9);}
+                else for(int i=0;i<slot%3+1;i++){
+                    double off=(i-slot%3*.5)*8;
+                    line(c,2.3,-9,off,9,off,5,off-4);line(c,2.3,9,off,5,off+4);
+                }
+                if(slot>=6)arc(0,0,16,20,118,1.8,c);
+            }else{
+                if(slot==8){arc(0,0,16,0,360,2,c);arc(0,0,9,0,360,2,c);arc(0,0,2,0,360,3,c);}
+                else{
+                    g.rotate((slot%4)*Math.PI/2);
+                    for(int i=-1;i<=1;i++){int off=i*9;line(c,2.2,off-7,6,off,-7,off+7,6);}
+                    if(slot>=4){arc(0,0,16,35,110,2,c);arc(0,0,16,215,110,2,c);}
+                }
+            }
+            g.setTransform(save);return;
+        }
         switch(k) {
             case ARC -> {
                 fill(c,3,-18,-13,3,-2,3,-7,18,14,-5,2,-5,10,-18);

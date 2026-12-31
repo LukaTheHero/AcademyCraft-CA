@@ -64,7 +64,7 @@ public final class FieldTests {
         var other=h.spawn(net.minecraft.world.entity.EntityType.COW,1,2,5);
         var dry=h.spawn(net.minecraft.world.entity.EntityType.COW,3,2,4);
         var power=new Discharge.Setting(20);
-        Discharge.flood(p,start,start.getCenter(),power,point -> {});
+        Discharge.flood(p,start,start.getCenter(),20,power.damage(),new Lightning(p));
         h.assertTrue(near.getHealth()==near.getMaxHealth()-power.damage(),"Reduced damage near impact");
         h.assertTrue(far.getHealth()==far.getMaxHealth()-power.damage(),"Reduced damage 19 blocks away");
         h.assertTrue(beyond.getHealth()==beyond.getMaxHealth(),"Water damage crossed 20 blocks");
@@ -92,7 +92,7 @@ public final class FieldTests {
         var max=new Discharge.Setting(255);
         h.assertTrue(min.cost()==40 && normal.cost()==90 && max.cost()==290,"CP curve");
         h.assertTrue(normal.range()==15 && normal.damage()==7 && normal.spread()==10,"Default balance");
-        h.assertTrue(max.damage()==19 && max.spread()==20 && max.chance()==95 && max.range()==35,"Max output");
+        h.assertTrue(max.damage()==19 && max.spread()==20 && max.range()==35,"Max output");
         h.succeed();
     }
 
@@ -106,13 +106,13 @@ public final class FieldTests {
         var sheltered=h.spawn(cow,2,2,7);
         w.setBlockAndUpdate(h.absolutePos(new BlockPos(2,2,6)),Blocks.STONE.defaultBlockState());
         w.setBlockAndUpdate(h.absolutePos(new BlockPos(2,3,6)),Blocks.STONE.defaultBlockState());
-        Discharge.chain(p,first,new Discharge.Setting(20),() -> 34,(from,to) -> {});
+        Discharge.chain(p,first,new Discharge.Setting(20),new Lightning(p),(from,to) -> {});
         h.assertTrue(first.getHealth()==3,"Direct damage");
         h.assertTrue(candidate.getHealth()<candidate.getMaxHealth(),"Chain failed at 10 blocks");
         h.assertTrue(beyond.getHealth()==beyond.getMaxHealth(),"Extra chain");
         h.assertTrue(sheltered.getHealth()==sheltered.getMaxHealth(),"Arc passed through stone");
-        Discharge.chain(p,beyond,new Discharge.Setting(20),() -> 35,
-            (from,to) -> h.assertTrue(false,"Failed probability roll still chained"));
+        Discharge.chain(p,beyond,new Discharge.Setting(20,Node.START,1000,0),new Lightning(p),
+            (from,to) -> h.assertTrue(false,"Zero chain distance still chained"));
         h.succeed();
     }
     @GameTest(template="field_room") public static void persistence(GameTestHelper h) {
@@ -161,6 +161,7 @@ public final class FieldTests {
         var hit=src.above();
         for(int i=4;i<=14;i++) w.setBlockAndUpdate(hit.east(i),Blocks.STONE.defaultBlockState());
         w.setBlockAndUpdate(hit.east(9),Blocks.CHEST.defaultBlockState());
+        w.setBlockAndUpdate(hit.east(2),Blocks.SHORT_GRASS.defaultBlockState());
         Magnet.tunnel(p,1);
         h.assertTrue(w.getBlockState(hit.east(5)).isAir(),"No tunnel");
         h.assertTrue(w.getBlockState(hit.east(9)).is(Blocks.CHEST) && w.getBlockState(hit.east(13)).is(Blocks.STONE),"Crossed protected core");
@@ -186,7 +187,7 @@ public final class FieldTests {
     @GameTest(template="field_room") public static void sharedXp(GameTestHelper h) {
         var p=new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
             new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"SurvivalTester"));
-        var r=Progress.record(p);
+        var r=Progress.record(p);r.discipline=1;
         p.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         h.assertTrue(!p.isCreative(),"Test player must earn Survival XP");
         r.nodes=Node.START;r.xp=0;
@@ -202,7 +203,7 @@ public final class FieldTests {
     @GameTest(template="field_room") public static void cargoRecovery(GameTestHelper h) {
         var w=h.getLevel();var lookup=w.registryAccess();
         var p=h.makeMockServerPlayerInLevel();
-        var r=Progress.record(p);
+        var r=Progress.record(p);r.discipline=1;
         r.nodes=Node.FULL;
         var pos=h.absolutePos(new BlockPos(3,2,3));
         var copper=new Progress.Cargo(pos,Blocks.COPPER_BLOCK.defaultBlockState(),w.dimension().location().toString());
@@ -219,5 +220,110 @@ public final class FieldTests {
         h.assertTrue(item.getLong("pos")==pos.asLong() && item.getCompound("state").getString("Name").equals("minecraft:copper_block"),"Lost cargo");
         r.cargo.clear();
         h.succeed();
+    }
+
+    @GameTest(template="field_room") public static void classTree(GameTestHelper h){
+        var r=new Progress.Record();
+        h.assertTrue(r.discipline==0,"Assigned a class on first join");
+        r.select(1);r.nodes|=Node.OUTPUT.bit();r.xp=30;
+        r.select(3);h.assertTrue(r.nodes==Node.START && r.xp==0,"XP leaked to another class");
+        r.xp=90;r.select(0);r.select(1);
+        h.assertTrue(r.xp==30 && Node.OUTPUT.has(r.nodes),"Forgot Electromancer progress");
+        r.select(3);h.assertTrue(r.xp==90,"Forgot Teleporter progress");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void powerGrid(GameTestHelper h) {
+        var w=h.getLevel();var pos=h.absolutePos(new BlockPos(4,3,4));
+        var state=DeveloperBlock.developer.defaultBlockState();
+        w.setBlockAndUpdate(pos,state);DeveloperBlock.developer.setPlacedBy(w,pos,state,null,net.minecraft.world.item.ItemStack.EMPTY);
+        var cap=net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK;
+        var a=w.getCapability(cap,pos,net.minecraft.core.Direction.WEST);
+        var b=w.getCapability(cap,pos.north(),net.minecraft.core.Direction.EAST);
+        h.assertTrue(a!=null && b!=null,"No RF port");
+        h.assertTrue(a.receiveEnergy(3500,true)==3500 && b.getEnergyStored()==0,"Simulation mutated pod");
+        a.receiveEnergy(3500,false);h.assertTrue(b.getEnergyStored()==3500,"Separate power pools");
+        h.assertTrue(b.extractEnergy(500,false)==500 && a.getEnergyStored()==3000,"Bad extraction");
+        h.assertTrue(Grid.at(w,pos).spend(3000) && !Grid.at(w,pos).spend(1),"RF overdraft");
+        w.setBlockAndUpdate(pos.west(),Grid.units.get("node_basic").get().defaultBlockState());
+        var node=Grid.at(w,pos.west());node.battery.receiveEnergy(500,false);
+        node.export(pos,net.minecraft.core.Direction.WEST,250);
+        h.assertTrue(a.getEnergyStored()==250 && node.battery.getEnergyStored()==250,"Transfer lost RF");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void bioelectricity(GameTestHelper h){
+        var p=h.makeMockServerPlayerInLevel();var s=new Electromaster.Session();
+        var damage=net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        double base=p.getAttributeValue(damage);s.body=100;s.flux.nodes=Node.FULL;
+        Progress.record(p).tuning[Tuning.FORCE.ordinal()]=100;
+        Enhancement.apply(p,s);Enhancement.apply(p,s);
+        h.assertTrue(p.getAttributeValue(damage)==base+13 && p.getActiveEffects().isEmpty(),"Repeated or potion bonus");
+        Enhancement.clear(p,s);h.assertTrue(p.getAttributeValue(damage)==base,"Damage stuck");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void charged(GameTestHelper h){
+        var p=h.makeMockServerPlayerInLevel();
+        var mob=h.spawn(net.minecraft.world.entity.EntityType.CREEPER,4,2,4);
+        var rod=mob.blockPosition().east();
+        h.getLevel().setBlockAndUpdate(rod,Blocks.LIGHTNING_ROD.defaultBlockState());
+        new Lightning(p).impact(mob.position());
+        h.assertTrue(mob.isPowered(),"Lightning did not charge creeper");
+        h.assertTrue(h.getLevel().getBlockState(rod).getValue(net.minecraft.world.level.block.LightningRodBlock.POWERED),"Lightning rod failed");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void adjustableWater(GameTestHelper h){
+        var w=h.getLevel();var start=h.absolutePos(new BlockPos(3,3,3));
+        for(int i=0;i<9;i++)w.setBlockAndUpdate(start.east(i),Blocks.WATER.defaultBlockState());
+        var shortWave=new Discharge.Water(w,start,start.getCenter(),3);
+        var longWave=new Discharge.Water(w,start,start.getCenter(),9);
+        var box=new net.minecraft.world.phys.AABB(start.east(6));
+        h.assertTrue(!shortWave.touches(w,box) && longWave.touches(w,box),"Water radius ignored");
+        w.setBlockAndUpdate(start.east(4),Blocks.STONE.defaultBlockState());
+        h.assertTrue(!new Discharge.Water(w,start,start.getCenter(),9).touches(w,box),"Current crossed dry land");
+        h.succeed();
+    }
+
+    @GameTest(template="field_room") public static void allBranches(GameTestHelper h) {
+        for(int id=1;id<=4;id++){
+            var r=new Progress.Record();r.select(id);r.xp=Node.MAX_XP;
+            for(int i=0;i<9;i++)for(var n:Node.ALL)
+                if(r.available(n) && n.skill==null && Discipline.root(n)==null)r.nodes|=n.bit();
+            for(var k:Skill.ALL)h.assertTrue(k==Skill.ARC || r.available(k.node()),"Active depends on another active");
+            for(int i=0;i<9;i++)for(var n:Node.ALL)if(r.available(n))r.nodes|=n.bit();
+            h.assertTrue(r.nodes==Node.FULL && Node.points(r.nodes,r.xp)==0,"Dead end in "+Discipline.names[id]);
+        }
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void portable(GameTestHelper h) {
+        var portable=Grid.parts.get("developer_portable").get().getDefaultInstance();
+        var battery=Grid.power(portable);
+        h.assertTrue(battery!=null && battery.receiveEnergy(9000,false)==9000,"Portable charge failed");
+        var copy=portable.copy();
+        h.assertTrue(Grid.power(copy).getEnergyStored()==9000 && Grid.power(copy).extractEnergy(5000,false)==5000,
+            "Portable charge not retained or failed lesson");
+        h.assertTrue(battery.getEnergyStored()==9000,"Shared device state");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void sliderGates(GameTestHelper h) {
+        var settings=Tuning.defaults();java.util.Arrays.fill(settings,100);
+        h.assertTrue(Tuning.JUMP.get(settings,Node.START)==35 && Tuning.JUMP.get(settings,Node.FULL)==100,"Motor gate");
+        h.assertTrue(Tuning.STORM.get(settings,Node.FULL)==16 && Tuning.SPREAD.get(settings,Node.FULL)==24,"Slider maximum");
+        h.assertTrue(Tuning.STORM.get(settings,Node.STORM.bit())==10,"Eye bypassed");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void sessionOverride(GameTestHelper h) {
+        var player=new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"TreeTester"));
+        var r=Progress.record(player);
+        h.assertTrue(Progress.nodes(player)==0,"Class selected at spawn");
+        r.select(1);r.xp=30;
+        h.assertTrue(Progress.nodes(player)==Node.START,"Creative automatically learned powers");
+        Progress.unlock(player,Node.OUTPUT);
+        long original=r.nodes;
+        Electromaster.infinite(player,true);
+        h.assertTrue(Progress.nodes(player)==Node.FULL,"Override incomplete");
+        Progress.train(player,Skill.RAIL);
+        Electromaster.infinite(player,false);
+        h.assertTrue(Progress.nodes(player)==original && r.xp==30,"Override corrupted progression");
+        Electromaster.leave(player);h.succeed();
     }
 }

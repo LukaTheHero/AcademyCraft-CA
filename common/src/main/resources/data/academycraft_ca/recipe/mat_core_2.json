@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:mat_core_1"
+    },
+    {
+      "item": "academycraft_ca:constraint_plate"
+    },
+    {
+      "item": "academycraft_ca:crystal_pure"
+    },
+    {
+      "item": "academycraft_ca:silbarn"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:mat_core_2",
+    "count": 1
+  }
+}

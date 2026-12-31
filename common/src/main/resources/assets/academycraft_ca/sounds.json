@@ -1,0 +1,50 @@
+{
+  "arc": {
+    "sounds": [
+      "academycraft_ca:arc"
+    ],
+    "subtitle": "subtitles.academycraft_ca.arc"
+  },
+  "corona": {
+    "sounds": [
+      "academycraft_ca:corona"
+    ],
+    "subtitle": "subtitles.academycraft_ca.corona"
+  },
+  "thunder": {
+    "sounds": [
+      "academycraft_ca:thunder"
+    ],
+    "subtitle": "subtitles.academycraft_ca.thunder"
+  },
+  "rail": {
+    "sounds": [
+      "academycraft_ca:rail"
+    ],
+    "subtitle": "subtitles.academycraft_ca.rail"
+  },
+  "coin": {
+    "sounds": [
+      "academycraft_ca:coin"
+    ],
+    "subtitle": "subtitles.academycraft_ca.coin"
+  },
+  "windup": {
+    "sounds": [
+      "academycraft_ca:windup"
+    ],
+    "subtitle": "subtitles.academycraft_ca.windup"
+  },
+  "lift": {
+    "sounds": [
+      "academycraft_ca:lift"
+    ],
+    "subtitle": "subtitles.academycraft_ca.lift"
+  },
+  "wave": {
+    "sounds": [
+      "academycraft_ca:wave"
+    ],
+    "subtitle": "subtitles.academycraft_ca.wave"
+  }
+}

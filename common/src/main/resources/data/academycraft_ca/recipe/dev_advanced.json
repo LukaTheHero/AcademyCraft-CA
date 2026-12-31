@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:ability_developer"
+    },
+    {
+      "item": "academycraft_ca:brain_component"
+    },
+    {
+      "item": "academycraft_ca:mat_core_2"
+    },
+    {
+      "item": "academycraft_ca:node_standard"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:dev_advanced",
+    "count": 1
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "minecraft:blast_furnace"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    },
+    {
+      "item": "minecraft:quartz"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:imag_fusor",
+    "count": 1
+  }
+}

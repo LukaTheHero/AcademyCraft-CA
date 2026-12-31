@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    },
+    {
+      "item": "academycraft_ca:constraint_ingot"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:constraint_metal",
+    "count": 1
+  }
+}

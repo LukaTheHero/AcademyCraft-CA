@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:mat_core_0"
+    },
+    {
+      "item": "academycraft_ca:info_component"
+    },
+    {
+      "item": "academycraft_ca:crystal_normal"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:mat_core_1",
+    "count": 1
+  }
+}

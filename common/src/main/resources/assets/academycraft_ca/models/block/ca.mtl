@@ -1,0 +1,130 @@
+newmtl enamel
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_enamel
+
+newmtl silver
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_silver
+
+newmtl graphite
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_graphite
+
+newmtl inset
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_inset
+
+newmtl pad
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_pad
+
+newmtl aqua
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_aqua
+
+newmtl ice
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_ice
+
+newmtl canopy
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_canopy
+
+newmtl rail
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_rail
+
+newmtl gold
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ca_gold
+
+newmtl solar_gen
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/solar_gen
+
+newmtl windgen_base
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/windgen_base
+
+newmtl windgen_pillar
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/windgen_pillar
+
+newmtl windgen_main
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/windgen_main
+
+newmtl phase_gen
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/phase_gen
+
+newmtl cat_engine
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/cat_engine
+
+newmtl node_basic
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/node_basic
+
+newmtl node_standard
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/node_standard
+
+newmtl node_advanced
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/node_advanced
+
+newmtl matrix
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/matrix
+
+newmtl metal_former
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/metal_former
+
+newmtl imag_fusor
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/imag_fusor
+
+newmtl ability_interferer
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ability_interferer
+
+newmtl ac_rf_input
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ac_rf_input
+
+newmtl ac_rf_output
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/ac_rf_output
+
+newmtl machine_frame
+Ka 0 0 0
+Kd 1 1 1
+map_Kd academycraft_ca:block/machine_frame
+

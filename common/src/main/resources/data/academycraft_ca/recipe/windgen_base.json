@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:machine_frame"
+    },
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:windgen_base",
+    "count": 1
+  }
+}

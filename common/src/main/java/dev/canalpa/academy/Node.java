@@ -18,10 +18,10 @@ enum Node {
 
     ARC(ORIGIN,0,-1.5,Skill.ARC),
     FORK(ARC,0,-2.55,"Forked path","Arc can jump to two additional targets."),
-    ION(FORK,0,-3.55,"Ion trail","+10% jump chance and +4 blocks of chain reach."),
+    ION(FORK,0,-3.55,"Ion trail","Add four blocks of chain reach. Set distance in Quick Tune."),
     CURRENT(ORIGIN,0,1.5,Skill.CURRENT),
-    TRANSFER(CURRENT,0,2.55,"Twin cells","Deposit two units per Current Charging cast."),
-    DRAW(TRANSFER,0,3.55,"Reclamation","Draw 65 CP instead of 40 per charge."),
+    TRANSFER(CURRENT,0,2.55,"Twin cells","Deposit 2,000 RF per Current Charging cast."),
+    DRAW(TRANSFER,0,3.55,"Reclamation","Draw 65 CP instead of 40 per 1,000 RF."),
     PULL(RETURN,2,-1.5,Skill.PULL),
     VECTOR(PULL,2,-2.55,"Slingshot","Pull from 8 blocks farther and accelerate 30% faster."),
     GLIDE(VECTOR,2,-3.55,"Air brake","Double the duration of slow falling."),
@@ -43,8 +43,12 @@ enum Node {
     BORE(RAIL,6,2.55,"Linear motor","+25% Railgun damage and 15 blocks of additional range."),
     SIEGE(BORE,6,3.55,"Mass driver","Lift solid metal blocks with Magnet Manipulation. Hold Railgun for one second and release to consume them and bore through terrain. More metal widens the tunnel."),
     STORM(CROWN,8,-1.5,Skill.STORM),
-    EYE(STORM,8,-2.55,"Cyclone eye","Increase Thunderfall's strike radius from 7 to 10 blocks."),
-    FLASH(EYE,8,-3.55,"Flashover","Thunderfall lands in one second and deals 25% more damage.");
+    EYE(STORM,8,-2.55,"Cyclone eye","Extend Storm's adjustable radius from 10 to 16 blocks."),
+    FLASH(EYE,8,-3.55,"Flashover","Thunderfall lands in one second and deals 25% more damage."),
+    SUSTAIN(ARC,.86,-2.55,"Live current","Hold Arc to sustain the discharge. Each pulse spends CP."),
+    ROAM(EYE,7.1,-3.55,"Stormfront","ALTERNATE   A moving storm surrounds you. Five volleys sweep in every direction as you move."),
+    MOTOR(BODY,3.17,2.55,"Motor cortex","Tune your running speed and jump height independently."),
+    FRAME(MOTOR,3.17,3.55,"Muscle lattice","Tune punch damage, armor and toughness independently.");
 
     static final Node[] ALL=values(),skills=new Node[Skill.ALL.length];
     static final long FULL=(1L<<ALL.length)-1;
@@ -65,7 +69,21 @@ enum Node {
     }
     long bit() {return 1L<<ordinal();}
     boolean has(long bits) {return (bits&bit())!=0;}
-    boolean reachable(long bits) {return !has(bits) && parent!=null && (parent.has(bits) || other!=null && other.has(bits));}
+    // The branches stay independent of other actives. Each class enters a different side of the global circuit.
+    Node gate(int discipline) {
+        if(skill==null || this==ARC || this==STORM)return parent;
+        return switch(discipline) {
+            case 2 -> switch(this){case CURRENT->CAPACITY;case PULL->OUTPUT;case SCAN->TEMPO;case BODY->SURGE;case RAIL->RESTART;default->parent;};
+            case 3 -> switch(this){case PULL->OUTPUT;case MOVE->CAPACITY;case SCAN->COOL;case BODY->TEMPO;case STRIKE->SURGE;case RAIL->EARTH;default->parent;};
+            case 4 -> switch(this){case CURRENT->OUTPUT;case MOVE->TEMPO;case SCAN->SURGE;case BODY->EARTH;case STRIKE->RESTART;case RAIL->FIELD;default->parent;};
+            default -> parent;
+        };
+    }
+    boolean reachable(long bits) {return reachable(bits,1);}
+    boolean reachable(long bits,int discipline) {
+        Node gate=gate(discipline);
+        return !has(bits) && gate!=null && (gate.has(bits) || other!=null && other.has(bits));
+    }
     static int points(long bits,int xp) {return Math.max(0,xp/PER_POINT+2-Long.bitCount(bits));}
     static int capacity(long bits) {return SALVO.has(bits)?4:PAIR.has(bits)?2:1;}
     static int level(long bits) {return CROWN.has(bits)?5:CORE.has(bits)?4:RESERVE.has(bits)?3:RETURN.has(bits)?2:1;}

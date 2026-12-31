@@ -28,14 +28,18 @@ public final class Academy {
     public Academy(IEventBus bus, Dist dist) {
         var blocks=DeferredRegister.create(Registries.BLOCK,Protocol.ID);
         var items=DeferredRegister.create(Registries.ITEM,Protocol.ID);
-        var machine=blocks.register("ability_developer",DeveloperBlock::new);
+        var audio=DeferredRegister.create(Registries.SOUND_EVENT,Protocol.ID);
+        Audio.effects.forEach((name,sound)->audio.register(name,()->sound));
+        audio.register(bus);
+        var machine=blocks.register("ability_developer",()->new DeveloperBlock());
+        Grid.register(bus,blocks,items,machine);
         var kit=items.register("ability_developer",() -> new BlockItem(machine.get(),new Item.Properties()));
         var coin=items.register("railgun_coin",DeveloperBlock.Coin::new);
         var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,Protocol.ID);
         tabs.register("academy",() -> CreativeModeTab.builder()
             .title(net.minecraft.network.chat.Component.translatable("itemGroup.academycraft_ca"))
             .icon(() -> coin.get().getDefaultInstance())
-            .displayItems((params,out) -> {out.accept(kit.get());out.accept(coin.get());}).build());
+            .displayItems((params,out) -> {out.accept(kit.get());out.accept(coin.get());Grid.parts.values().forEach(v->out.accept(v.get()));}).build());
         tabs.register(bus);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
             Admin.register(e.getDispatcher()));
@@ -65,7 +69,7 @@ public final class Academy {
             }
         };
         bus.addListener((RegisterPayloadHandlersEvent event) -> {
-            var r=event.registrar("3");
+            var r=event.registrar("4");
             r.playToClient(Protocol.Notice.TYPE,Protocol.Notice.CODEC,(data,ctx) -> notice.accept(data));
             r.playToClient(Protocol.Tree.TYPE,Protocol.Tree.CODEC,(data,ctx) -> tree.accept(data));
             r.playToServer(Protocol.Action.TYPE,Protocol.Action.CODEC,(data,ctx) ->
@@ -77,6 +81,16 @@ public final class Academy {
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if(e.getEntity() instanceof ServerPlayer p) Electromaster.leave(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e)->{
+            if(e.getEntity() instanceof ServerPlayer p && p.isAlive() && e.getSource().getEntity()!=null) {
+                var s=Electromaster.session(p);
+                if(s.shield>0 && s.shieldType==3)e.setAmount(.52f*e.getAmount());
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e)->{
+            if(e.getItemStack().is(DeveloperBlock.coin) && e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND)
+                e.setUseBlock(net.neoforged.neoforge.common.util.TriState.FALSE);
         });
         if(dist==Dist.CLIENT) receive=NeoClient.init(bus);
     }
