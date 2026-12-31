@@ -6,26 +6,63 @@ AcademyCraft was my favorite Minecraft mod of all time. I started Canalpa Editio
 
 **The mod and all its content will always be free.** I will never sell downloads, items, or abilities.
 
-## Electromaster · 0.2.0-alpha.2
+## Electromaster · 0.3.0-alpha.3
 
-Start in a fresh Minecraft 1.21.1 single-player world. Creative unlocks all nine skills for testing. Survival starts with Arc Generation. Use **J** to open the skill tree. Select a node for its requirements, or switch to Loadout and equip an auxiliary power on **H**. Rebind the keys in Minecraft's Controls menu.
+Test in a disposable Minecraft 1.21.1 world. **Mass Driver permanently removes terrain, even with infinite mode on.** In Creative, find the Ability Developer and Railgun Coin under the AcademyCraft tab with the gold coin icon. All nine powers and their passives are active in Creative. Survival starts with Arc Generation alone.
 
-| Control | Skill | Action |
+### Controls
+
+Press **J** to open the passive tree. Drag to pan, scroll to zoom and right-click to reset the view. The Arsenal lists all nine controls. Rebind them under Minecraft Controls → AcademyCraft. Your HUD and menus follow the new bindings.
+
+| Default | Skill | Action |
 | --- | --- | --- |
-| **G** | Arc Generation | Tap to cast. Drag the power slider in J or use the left and right arrows while Arc is selected. |
-| **V** | Magnet Manipulation | Tap on metal within 12 blocks, then on another surface. Sneak + V releases the lock. |
-| **B** | Railgun | Hold for one second with an iron ingot or block in your main hand, then release. Creative allows empty-handed shots. |
-| **Right-click**, then **B** | Railgun Coin | Toss a coin from your main hand and tap B as it falls. Watch for FIRE. A successful shot deals 50 damage over up to 60 blocks. Missing or sneaking returns the coin. |
-| **H** | Current Charging | Aim at a Developer within six blocks to convert 60 CP to one charge. Sneak to recover 40 CP per charge. |
-| **H** | Magnet Movement | Pull toward a metal anchor within 18 blocks and gain brief slow falling. |
-| **H** | Metal Detection | Highlight up to 24 nearby metal blocks for five seconds, even through rock. |
-| **H** | Bioelectricity Enhancement | Boost speed, jumping, strength, resistance and healing for 12 seconds. |
-| **H** | Thunder Bolt | Strike a target within 24 blocks and slow nearby hostiles. |
-| **H** | Thunderfall | Mark a point up to 38 blocks away. Two seconds later a storm strikes a seven-block radius. Press H again to cancel. |
+| G | Arc Generation | Tap to fire. Select Arc in J to adjust the power slider. |
+| H | Current Charging | Aim at a Developer within six blocks to deposit charge. Sneak to draw CP back. |
+| Z | Magnet Movement | Pull toward a metal anchor. Slow falling cushions your landing. |
+| V | Magnet Manipulation | Lift blocks immediately. Aim and tap again to throw. Sneak + V returns them. |
+| N | Metal Detection | Highlight up to 24 conductors through walls. |
+| I | Bioelectricity Enhancement | Gain speed, jump height, strength, resistance and regeneration. |
+| Y | Thunder Bolt | Strike a target and slow nearby enemies. Pulse Inversion replaces the bolt with a shockwave. |
+| B | Railgun | Hold a Railgun Coin in your main hand. Right-click or tap B to toss, then tap B at **FIRE**. |
+| U | Thunderfall | Mark a point for a delayed storm. Tap again to cancel. |
+
+### The 42-node circuit
+
+All powers earn shared Electromaster XP in Survival. Every 30 XP grants a point. At 1,200 XP you can buy every remaining node. Awakening and Arc Generation are free. There are no loadout slots or per-skill proficiency bars.
+
+Follow the central circuit to reach higher tiers. Pick either route through each diamond. Each active power connects directly to a global node, so you can learn Railgun without learning Thunder Bolt. Each power opens its own modifiers. Buy passives directly in J. To learn an active skill you also need a connected Developer and one charge per skill tier.
+
+For example, cast Arc three times, then spend your first point on Capacitor or Amplifier. Spend the next on Induction. With your third point, you can learn Magnet Manipulation at a Developer with two charge. You can skip Current Charging and Magnet Movement entirely.
+
+**Pulse Inversion** is the one switchable alternate. Unlock Thunder Bolt → Paralysis → Pulse Inversion, then select the last node to toggle a 360° electric wave with knockback. All other modifiers apply automatically when their conditions are met.
+
+### Magnetic projectiles
+
+Select Lift in the tree or Magnet Manipulation in the Arsenal. Twin Poles raises the block limit to two, and Salvo raises it to four. Adjust the slider or use the arrow keys to choose how many adjacent blocks to lift. A volley takes compatible blocks from the same group. Each extra block adds 45 CP to the base cost. A held group has no time limit.
+
+Throws damage mobs along the flight path. Blocks settle behind a hit target or against the first solid surface. If placement fails, they return to their origin or drop as items. Cancel, disconnect or change dimensions to return held cargo. Containers and fluids cannot be lifted.
+
+Iron Sand lets you manipulate [soil and stone](common/src/main/resources/data/academycraft_ca/tags/block/iron_sand.json) using trace iron particles. These materials work as projectiles and movement anchors. They can never power Railgun.
+
+### Railgun and Mass Driver
+
+A copper ingot and a gold nugget make eight coins in a shapeless recipe. The firing window is 0.9 to 1.7 seconds after tossing. Missing the window or sneaking returns the coin. A normal Survival shot consumes one coin. Even Creative and infinite mode require a coin for a normal shot.
+
+Mass Driver is a conditional combo. Learn Railgun → Linear Motor → Mass Driver, and learn Magnet Manipulation on its own branch. Lift [solid metal blocks](common/src/main/resources/data/academycraft_ca/tags/block/mass_driver.json) with V, hold B for at least one second and release within five seconds. The shot consumes the metal and bores a tunnel. The more blocks you load, the wider and longer it cuts. Iron, copper and gold work, as do blocks in supported modded storage tags such as aluminum. Ore, dirt and stone do not qualify.
+
+The [terrain tag](common/src/main/resources/data/academycraft_ca/tags/block/excavatable.json) includes stone and cobblestone. **This can damage buildings.** The shot stops at non-excavatable blocks on its centerline. It does not distinguish natural terrain from player-placed blocks.
+
+### Operator testing
+
+- `/academycraft infmode on` gives the executing player unlimited CP, no strain or skill cooldowns, free Developer lessons and reusable ammunition. Mass Driver returns the metal, but the tunnel remains. Unlock requirements, timing windows and physical ammunition checks still apply.
+- `/academycraft infmode off` restores normal costs. The setting is temporary and clears on disconnect.
+- `/academycraft xp 1200` grants up to the full class XP cap. Use any whole number from 1 to 1200. XP persists and you still choose the nodes.
+
+These commands require permission level 2 or higher. Enable cheats in a single-player test world.
 
 ### Arc Generation
 
-The server checks the output setting, CP, line of sight and hits. The maximum number of jumps is a cap. Each jump gets a separate roll, deals 75% damage and can only hit a new target. Full strain temporarily disables powers. Rest to cool down and regenerate CP.
+The table shows base values before passives. The server checks the output setting, CP, line of sight and hits. The maximum number of jumps is a cap. Each jump gets a separate roll, deals 75% damage and can only hit a new target. Full strain temporarily disables powers. Rest to cool down and regenerate CP.
 
 | Output | CP | Damage | Reach | Chance per jump | Jump radius | Max jumps |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -45,12 +82,7 @@ Craft the machine in a crafting table using this pattern. The coin recipe is sha
 | Copper ingot | Amethyst shard | Copper ingot |
 | Iron ingot | Redstone dust | Iron ingot |
 
-1. Place the Developer. Use redstone dust on it to add up to three charge, with a maximum of 15. Open it with an empty hand.
-2. Cast Arc three times to reach 30% proficiency. Select Current Charging and click Learn. Stay within six blocks until the lesson completes. You can close the menu to watch the machine.
-3. Deposit charge with H seven times to reach 70% proficiency. Learn Magnet Movement and practice five pulls to qualify for Magnet Manipulation.
-4. Follow the prerequisites in the tree. Learn a skill in the preceding tier before advancing. A lesson costs one charge per tier. Creative calibration previews the animation free of charge.
-
-Practice normally adds 10 percentage points. Magnet Manipulation uses successful placements instead. Every two moves raise magnetic mastery by one level. After eight, traces of iron sand in earth and rock let you lift dirt, grass blocks, granite, deepslate or cobblestone. Moving metal costs 140 CP. Earth and rock take 190 CP. Containers and fluids are excluded. See the [metal](common/src/main/resources/data/academycraft_ca/tags/block/conductors.json) and [earth](common/src/main/resources/data/academycraft_ca/tags/block/iron_sand.json) tags.
+Place the sleeping pod with space for two blocks in the direction you face. Right-click either half with redstone dust to add up to three charge, capped at 15. Open with an empty hand, select the desired skill and choose Learn. Stay within six blocks while it scans. Closing the menu lets you watch the animation. Creative calibration replays the scan for free.
 
 ### Optional shader lighting
 
@@ -60,7 +92,7 @@ The mod adds colored light and a depth-aware halo to this specific pack in memor
 
 ### Scope
 
-This alpha covers the Electromaster category and a single Developer. Use a disposable world. Previous alpha magnetic placement progress is preserved. There is no 1.12.2 save migration. Training, loadout and power output are stored per player in the world. HUD and FX choices last for the current client session.
+Electromaster is the only playable class in this alpha. Earlier Canalpa Edition progress imports known skills, prior practice and Iron Sand where earned. Break and place old one-block Developers again to obtain the full pod. There is no 1.12.2 save migration. Nodes, class XP, sliders and Pulse Inversion are stored per player in the world. HUD and FX choices last for the current client session.
 
 ### Building from source
 

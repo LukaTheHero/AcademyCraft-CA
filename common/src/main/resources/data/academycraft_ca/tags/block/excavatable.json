@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#academycraft_ca:iron_sand",
+    "minecraft:netherrack",
+    "minecraft:end_stone",
+    "minecraft:gravel",
+    "minecraft:sand",
+    "minecraft:red_sand",
+    "minecraft:snow_block"
+  ]
+}

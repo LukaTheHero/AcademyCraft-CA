@@ -1,23 +1,12 @@
 {
   "replace": false,
   "values": [
-    "minecraft:iron_block",
-    "minecraft:raw_iron_block",
-    "minecraft:copper_block",
-    "minecraft:raw_copper_block",
-    "minecraft:gold_block",
-    "minecraft:raw_gold_block",
-    "minecraft:netherite_block",
+    "#academycraft_ca:mass_driver",
     "minecraft:iron_ore",
     "minecraft:deepslate_iron_ore",
     "minecraft:copper_ore",
     "minecraft:deepslate_copper_ore",
     "minecraft:gold_ore",
-    "minecraft:deepslate_gold_ore",
-    "minecraft:cut_copper",
-    "minecraft:exposed_copper",
-    "minecraft:weathered_copper",
-    "minecraft:oxidized_copper",
-    "minecraft:waxed_copper_block"
+    "minecraft:deepslate_gold_ore"
   ]
 }

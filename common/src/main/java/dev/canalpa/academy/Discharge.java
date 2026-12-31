@@ -14,18 +14,19 @@ import static dev.canalpa.academy.Electromaster.*;
 import static dev.canalpa.academy.Protocol.*;
 
 final class Discharge {
-    record Setting(int output) {
+    record Setting(int output,long nodes,int cp) {
+        Setting(int output) {this(output,Node.START,1000);}
         Setting { output=Math.clamp(output,0,100); }
         int cost() { return 40+(output*5+1)/2; }
-        int damage() { return 4+(output*15+50)/100; }
-        int range() { return 10+output/4; }
-        int chance() { return 20+output*3/4; }
-        int spread() { return 10+Math.max(0,output-20)/8; }
-        int jumps() { return 1+output/25; }
+        int damage() { return Math.round(Node.damage(nodes,cp,4+(output*15+50)/100)); }
+        int range() { return Node.range(nodes,10+output/4); }
+        int chance() { return Math.min(100,20+output*3/4+(Node.ION.has(nodes)?10:0)); }
+        int spread() { return 10+Math.max(0,output-20)/8+(Node.ION.has(nodes)?4:0); }
+        int jumps() { return 1+output/25+(Node.FORK.has(nodes)?2:0); }
         int heat() { return 12+output/4; }
     }
     static void cast(ServerPlayer p,Session s) {
-        Setting power=new Setting(Progress.record(p).output);
+        Setting power=new Setting(Progress.record(p).output,s.flux.nodes,s.flux.cp);
         if(!ready(p,s.flux,power.cost(),s.flux.arcCD)) return;
         Vec3 a=p.getEyePosition();
         BlockHitResult block=p.level().clip(new ClipContext(a,a.add(p.getLookAngle().scale(power.range())),
@@ -36,13 +37,16 @@ final class Discharge {
         if(hit!=null) b=hit.getLocation();
         Progress.train(p,Skill.ARC);
         s.flux.spend(power.cost(),power.heat());
-        s.flux.arcCD=Skill.ARC.cooldown;
+        s.flux.arcCD=Node.cooldown(s.flux.nodes,Skill.ARC.cooldown);
         fx(p,ARC_FLASH,a,b,power.output());
         sound(p,a,SoundEvents.TRIDENT_THROW.value(),.6f,1.85f-power.output()*.006f);
         sound(p,b,SoundEvents.RESPAWN_ANCHOR_CHARGE,.5f,1.8f-power.output()*.008f);
         if(power.output()>=70) sound(p,b,SoundEvents.TRIDENT_THUNDER.value(),.45f,1.8f);
         if(hit!=null) chain(p,(LivingEntity)hit.getEntity(),power,() -> p.getRandom().nextInt(100),
-            (from,to) -> fx(p,FORK,from,to,power.output()));
+            (from,to) -> {
+                if(Node.RESERVE.has(s.flux.nodes)) s.flux.cp=Math.min(s.flux.max(),s.flux.cp+60);
+                fx(p,FORK,from,to,power.output());
+            });
         else if(block.getType()==HitResult.Type.BLOCK && p.level().getFluidState(block.getBlockPos()).is(FluidTags.WATER))
         {
             Vec3 impact=b;

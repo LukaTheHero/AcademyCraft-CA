@@ -1,10 +1,16 @@
 {
   "key.categories.academycraft_ca": "AcademyCraft • Canalpa Edition",
+  "itemGroup.academycraft_ca": "AcademyCraft • Canalpa Edition",
   "key.academycraft_ca.arc": "Arc Generation",
+  "key.academycraft_ca.current": "Current Charging",
+  "key.academycraft_ca.pull": "Magnet Movement",
   "key.academycraft_ca.magnet": "Magnet Manipulation",
+  "key.academycraft_ca.scan": "Metal Detection",
+  "key.academycraft_ca.body": "Bioelectricity Enhancement",
+  "key.academycraft_ca.strike": "Thunder Bolt",
   "key.academycraft_ca.rail": "Railgun",
+  "key.academycraft_ca.storm": "Thunderfall",
   "key.academycraft_ca.guide": "Electromaster skill tree",
-  "key.academycraft_ca.aux": "Equipped skill",
   "block.academycraft_ca.ability_developer": "Ability Developer",
   "item.academycraft_ca.railgun_coin": "Railgun Coin"
 }

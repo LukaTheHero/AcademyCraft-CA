@@ -31,6 +31,14 @@ public final class Academy {
         var machine=blocks.register("ability_developer",DeveloperBlock::new);
         var kit=items.register("ability_developer",() -> new BlockItem(machine.get(),new Item.Properties()));
         var coin=items.register("railgun_coin",DeveloperBlock.Coin::new);
+        var tabs=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,Protocol.ID);
+        tabs.register("academy",() -> CreativeModeTab.builder()
+            .title(net.minecraft.network.chat.Component.translatable("itemGroup.academycraft_ca"))
+            .icon(() -> coin.get().getDefaultInstance())
+            .displayItems((params,out) -> {out.accept(kit.get());out.accept(coin.get());}).build());
+        tabs.register(bus);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) ->
+            Admin.register(e.getDispatcher()));
         blocks.register(bus);
         items.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
@@ -57,7 +65,7 @@ public final class Academy {
             }
         };
         bus.addListener((RegisterPayloadHandlersEvent event) -> {
-            var r=event.registrar("2");
+            var r=event.registrar("3");
             r.playToClient(Protocol.Notice.TYPE,Protocol.Notice.CODEC,(data,ctx) -> notice.accept(data));
             r.playToClient(Protocol.Tree.TYPE,Protocol.Tree.CODEC,(data,ctx) -> tree.accept(data));
             r.playToServer(Protocol.Action.TYPE,Protocol.Action.CODEC,(data,ctx) ->

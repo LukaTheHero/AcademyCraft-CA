@@ -65,8 +65,13 @@ public final class ShaderLink {
             float alongPath = clamp(dot(p - startPoint.xyz, pathVector) /
                 max(dot(pathVector, pathVector), 0.0001), 0.0, 1.0);
             vec3 delta = startPoint.xyz + pathVector * alongPath - p;
+            if (kind == 26.0) {
+                // The luminous front travels with the expanding shockwave.
+                vec2 outward = p.xz - startPoint.xz;
+                delta.xz += outward * (startPoint.w / max(length(outward), 0.001));
+            }
             float d2 = max(dot(delta, delta), 0.001);
-            float radius = startPoint.w;
+            float radius = kind == 26.0 ? 2.8 : startPoint.w;
             float attenuation = max(0.0, 1.0 - d2 / (radius * radius));
             float facing = max(0.0, dot(normal, delta * inversesqrt(d2)));
             vec3 spectrum = endPoint.w < 0.0 ? vec3(1.0, 0.42, 0.09) : vec3(0.09, 0.53, 1.0);
@@ -126,7 +131,9 @@ public final class ShaderLink {
             Vec3 a=p.from(),b=p.to();
             float f=switch(p.kind()) {
                 case ARC_FLASH,FORK -> 2.3f+.052f*p.data();
-                case BEAM -> -6.6f;
+                case BEAM -> -6.6f-p.data()*1.5f;
+                case WAVE -> 6.8f;
+                case FLIGHT,LAND -> 2.6f;
                 case TEMPEST -> 13;
                 case LIGHTNING -> 8;
                 case CONDUCT -> 5;
@@ -135,6 +142,7 @@ public final class ShaderLink {
                 default -> 0;
             };
             if(f==0) continue;
+            if(p.kind()==WAVE) return new Light(a.add(0,.76,0),b,Math.max(.01f,p.data()*(1-life*life)),f*life,WAVE);
             if(p.kind()==CONDUCT) b=a;
             if(p.kind()==RADAR || p.kind()==SURGE) {
                 a=a.add(0,.28,0); b=a;
@@ -159,19 +167,24 @@ public final class ShaderLink {
                 var entity=world.getEntity(v.msg().owner());
                 if(entity==null) continue;
                 Vec3 p=entity.getEyePosition().add(entity.getLookAngle().scale(.9));
-                return new Light(p,p,4,-Math.min(2,v.age(0)*.1f),CHARGING);
+                return new Light(p,p,4,Math.min(2.6f,v.age(0)*.085f),CHARGING);
             }
             for(var v:labs.values()) {
-                Vec3 p=v.msg().from().add(0,1,0);
-                return new Light(p,p.add(0,.65,0),5,3f,DEVELOP);
+                Vec3 p=v.msg().from().add(0,.24,0);
+                return new Light(p,p.add(v.msg().to()),4,1.8f,DEVELOP);
             }
             for(var v:storms.values()) {
                 Vec3 p=v.msg().from().add(0,.5,0);
                 return new Light(p,p.add(0,4,0),7,v.age(0)*.085f,WARNING);
             }
-            for(var v:fields.values()) {
-                Vec3 p=v.msg().from();
-                return new Light(p,p,3,1.6f,LATCH);
+        }
+        if(slot!=0) {
+            for(var group:clusters.values()) {
+                if(group.isEmpty() || slot==1 && group.size()==1) continue;
+                int i=slot==2?0:1;
+                Vec3 p=FieldRenderer.projection(group.get(i),0);
+                Vec3 q=i+2<group.size()?FieldRenderer.projection(group.get(i+2),0):p;
+                if(p!=null && q!=null) return new Light(p,q,3,1.44f,LATCH);
             }
         }
         return null;

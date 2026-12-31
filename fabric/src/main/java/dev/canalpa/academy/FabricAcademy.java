@@ -18,6 +18,13 @@ public final class FabricAcademy implements ModInitializer {
         var machine=Registry.register(BuiltInRegistries.BLOCK,id,new DeveloperBlock());
         var kit=Registry.register(BuiltInRegistries.ITEM,id,new BlockItem(machine,new Item.Properties()));
         var coin=Registry.register(BuiltInRegistries.ITEM,Protocol.id("railgun_coin"),new DeveloperBlock.Coin());
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,Protocol.id("academy"),
+            net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+                .title(net.minecraft.network.chat.Component.translatable("itemGroup.academycraft_ca"))
+                .icon(coin::getDefaultInstance)
+                .displayItems((params,out) -> {out.accept(kit);out.accept(coin);}).build());
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register(
+            (dispatcher,access,side) -> Admin.register(dispatcher));
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(kit);
             entries.accept(coin);

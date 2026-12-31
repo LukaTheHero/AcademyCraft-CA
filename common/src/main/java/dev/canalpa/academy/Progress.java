@@ -1,95 +1,113 @@
 package dev.canalpa.academy;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** World-scoped mastery survives death, dimension travel and reconnects. */
 final class Progress extends SavedData {
     private final Map<UUID,Record> records=new HashMap<>();
     private static final Factory<Progress> FACTORY=new Factory<>(Progress::new,Progress::load,null);
     private static Progress get(ServerPlayer p) {
         return p.serverLevel().getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,Protocol.ID+"_training");
     }
+    record Cargo(BlockPos source,BlockState state,String dimension) {}
     static final class Record {
-        final int[] xp=new int[Skill.ALL.length];
-        Skill equipped=Skill.CURRENT;
-        int moves,output=20;
-        Record() {
-            java.util.Arrays.fill(xp,-1);
-            xp[Skill.ARC.ordinal()]=0;
-        }
-        void placements(int n) {
-            moves=Math.clamp(n,0,Flux.MAX_MOVES);
-            if(moves>0) xp[Skill.MOVE.ordinal()]=moves*100/Flux.MAX_MOVES;
-        }
+        long nodes=Node.START;
+        int xp,output=20,count=1;
+        boolean nova;
+        final List<Cargo> cargo=new ArrayList<>();
+        boolean available(Node n) {return n.reachable(nodes) && Node.points(nodes,xp)>0;}
     }
     static Record record(ServerPlayer p) {
         return get(p).records.computeIfAbsent(p.getUUID(),id -> new Record());
     }
-    static boolean knows(ServerPlayer p,Skill k) { return p.isCreative() || record(p).xp[k.ordinal()]>=0; }
-    static int count(ServerPlayer p) { return p.isCreative()?Flux.MAX_MOVES:record(p).moves; }
-    static boolean learn(ServerPlayer p,Skill k) {
+    static long nodes(ServerPlayer p) {return p.isCreative()?Node.FULL:record(p).nodes;}
+    static boolean knows(ServerPlayer p,Skill k) {return k.node().has(nodes(p));}
+    static boolean has(ServerPlayer p,Node n) {return n.has(nodes(p));}
+    static boolean unlock(ServerPlayer p,Node n) {
         Record r=record(p);
-        if(p.isCreative() || !k.available(r.xp)) return false;
-        r.xp[k.ordinal()]=0;
-        if(k.auxiliary()) r.equipped=k;
-        get(p).setDirty();
-        return true;
+        if(p.isCreative() || !r.available(n)) return false;
+        r.nodes|=n.bit();
+        dirty(p);return true;
     }
-    static void output(ServerPlayer p,int output) {
-        record(p).output=Math.clamp(output,0,100);
-        get(p).setDirty();
+    static void dirty(ServerPlayer p) {get(p).setDirty();}
+    static void train(ServerPlayer p,Skill k) {
+        if(!p.isCreative()) grant(p,Math.max(10,k.tier*5));
     }
-    static void equip(ServerPlayer p,Skill k) {
-        if(k.auxiliary() && knows(p,k)) {
-            record(p).equipped=k;
-            get(p).setDirty();
+    static void grant(ServerPlayer p,int amount) {
+        Record r=record(p);
+        int before=r.xp;
+        r.xp=Math.clamp((long)before+amount,0,Node.MAX_XP);
+        if(before!=r.xp) {
+            dirty(p);
+            if(before/Node.PER_POINT<r.xp/Node.PER_POINT)
+                Electromaster.hint(p,"Electromaster   /   "+Node.points(r.nodes,r.xp)+" points available");
         }
     }
-    static void train(ServerPlayer p,Skill k) {
-        if(p.isCreative() || !knows(p,k)) return;
-        Record r=record(p);
-        if(r.xp[k.ordinal()]>=100) return;
-        if(k==Skill.MOVE) r.placements(r.moves+1);
-        else r.xp[k.ordinal()]=Math.min(100,r.xp[k.ordinal()]+10);
-        get(p).setDirty();
+    private static long route(Node n) {
+        return n==null?0:n.bit()|route(n.parent);
     }
     static Progress load(CompoundTag tag,HolderLookup.Provider provider) {
         Progress result=new Progress();
-        boolean legacy=tag.getInt("version")==1;
-        CompoundTag entries=tag.getCompound(legacy?"magnet":"players");
+        int version=tag.getInt("version");
+        CompoundTag entries=tag.getCompound(version==1?"magnet":"players");
         for(String key:entries.getAllKeys()) {
             try {
+                UUID id=UUID.fromString(key);
                 Record r=new Record();
                 CompoundTag t=entries.getCompound(key);
-                if(!legacy) for(Skill k:Skill.ALL) {
-                    if(t.contains(k.key())) r.xp[k.ordinal()]=Math.clamp(t.getInt(k.key()),0,100);
-                    if(k.auxiliary() && k.key().equals(t.getString("equipped"))) r.equipped=k;
-                }
                 if(t.contains("output")) r.output=Math.clamp(t.getInt("output"),0,100);
-                r.placements(legacy?entries.getInt(key):t.getInt("placements"));
-                result.records.put(UUID.fromString(key),r);
-            } catch(IllegalArgumentException ignored) { /* Ignore a corrupt UUID. */ }
+                if(version>=3) {
+                    CompoundTag nodes=t.getCompound("nodes");
+                    for(Node n:Node.ALL) if(nodes.getBoolean(n.name())) r.nodes|=n.bit();
+                    r.xp=Math.clamp(t.getInt("xp"),0,Node.MAX_XP);
+                    r.nova=t.getBoolean("nova");
+                    r.count=Math.clamp(t.getInt("count"),1,4);
+                    ListTag cargo=t.getList("cargo",Tag.TAG_COMPOUND);
+                    for(int i=0;i<cargo.size();i++) {
+                        var c=cargo.getCompound(i);
+                        var state=NbtUtils.readBlockState(provider.lookupOrThrow(Registries.BLOCK),c.getCompound("state"));
+                        if(!state.isAir()) r.cargo.add(new Cargo(BlockPos.of(c.getLong("pos")),state,c.getString("dim")));
+                    }
+                } else {
+                    // Import known abilities and convert past practice to shared experience.
+                    int moves=version==1?entries.getInt(key):t.getInt("placements");
+                    if(moves>0) r.nodes|=route(Node.MOVE);
+                    if(moves>=8) r.nodes|=route(Node.SAND);
+                    for(Skill k:Skill.ALL) if(t.contains(k.key())) {
+                        r.nodes|=route(k.node());
+                        r.xp+=Math.clamp(t.getInt(k.key()),0,100);
+                    }
+                    r.xp=Math.max(r.xp,(Long.bitCount(r.nodes)-2)*Node.PER_POINT);
+                }
+                result.records.put(id,r);
+            } catch(IllegalArgumentException ignored) { /* Skip invalid UUIDs. */ }
         }
         return result;
     }
     @Override public CompoundTag save(CompoundTag tag,HolderLookup.Provider provider) {
         CompoundTag entries=new CompoundTag();
         records.forEach((id,r) -> {
-            CompoundTag t=new CompoundTag();
-            for(Skill k:Skill.ALL) if(r.xp[k.ordinal()]>=0) t.putInt(k.key(),r.xp[k.ordinal()]);
-            t.putInt("output",r.output);
-            t.putInt("placements",r.moves);
-            t.putString("equipped",r.equipped.key());
+            CompoundTag t=new CompoundTag(),nodes=new CompoundTag();
+            for(Node n:Node.ALL) if(n.has(r.nodes)) nodes.putBoolean(n.name(),true);
+            t.put("nodes",nodes);
+            t.putInt("xp",r.xp);t.putInt("output",r.output);t.putInt("count",r.count);
+            t.putBoolean("nova",r.nova);
+            ListTag cargo=new ListTag();
+            for(Cargo entry:r.cargo) {
+                CompoundTag c=new CompoundTag();
+                c.putLong("pos",entry.source.asLong());c.putString("dim",entry.dimension);
+                c.put("state",NbtUtils.writeBlockState(entry.state));cargo.add(c);
+            }
+            t.put("cargo",cargo);
             entries.put(id.toString(),t);
         });
-        tag.put("players",entries);
-        tag.putInt("version",2);
+        tag.put("players",entries);tag.putInt("version",3);
         return tag;
     }
 }

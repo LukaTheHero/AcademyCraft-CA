@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="academycraft_ca"
-version="0.2.0-alpha.2"
+version="0.3.0-alpha.3"
 displayName="AcademyCraft-CA"
 authors="LukaTheHero"
 displayURL="https://github.com/LukaTheHero/AcademyCraft-CA"
