@@ -94,6 +94,12 @@ public final class ShaderLink {
         """;
     public static String lighting(Path file,String source) {
         if(!file.toString().contains(PACK)) return source;
+        // Iris can compile the dormant DH programs while LOD rendering is off.
+        // In that case the pack omits the DH matrix uniforms but still aliases them.
+        if(file.endsWith("lib/uniforms.glsl") && source.contains("gbufferProjection = dhProjection;")){
+            String guard="#if !defined DH_TERRAIN && !defined DH_WATER";
+            return source.replace(guard,"#if !defined DISTANT_HORIZONS || (!defined DH_TERRAIN && !defined DH_WATER)");
+        }
         if(file.endsWith("program/composite.glsl")) {
             String header="void main() {",target="gl_FragData[0] = vec4(color, 1.0);";
             if(!source.contains(header) || !source.contains(target) || !source.contains("vec4 viewPos =") ||

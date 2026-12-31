@@ -7,7 +7,7 @@ enum Skill {
     CURRENT("Current Charging","Charge",1,60,12,"Hold %s to supply RF to a machine. Sneak to draw RF into CP."),
     PULL("Magnet Movement","Pull",2,85,22,"Press %s to pull yourself toward metal within 18 blocks. Slow falling cushions your landing."),
     MOVE("Magnet Manipulation","Lift",2,140,12,"Press %s to lift blocks, then again to throw them through enemies. Sneak and press to return them. Iron Sand unlocks earth."),
-    SCAN("Metal Detection","Scan",3,120,120,"Press %s to trace metal through rock for five seconds. Up to 24 signals appear around you."),
+    SCAN("EM-Vision","Vision",3,120,900,"Press %s to see ore deposits, living creatures and projectiles through walls. Press again to end the scan."),
     BODY("Bioelectricity Enhancement","Body",3,200,340,"Press %s to stimulate your muscles for 12 seconds. Tune speed, jump, attack, armor and toughness."),
     STRIKE("Thunder Bolt","Bolt",4,200,48,"Press %s to strike within 24 blocks. The impact slows nearby hostiles. Walls shield creatures from the shock."),
     RAIL("Railgun","Rail",4,320,90,"Toss a Railgun Coin from your main hand with right-click or %s. Right-click when FIRE appears. Craft eight from one copper ingot and one gold nugget."),

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:developer_portable"
+    },
+    "title": {
+      "text": "First lesson"
+    },
+    "description": {
+      "text": "Learn a skill at a Developer."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "academycraft_ca:dev_category"
+}

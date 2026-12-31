@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:magnetic_coil"
+    },
+    {
+      "item": "academycraft_ca:wafer"
+    },
+    {
+      "item": "academycraft_ca:data_chip"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:frequency_transmitter",
+    "count": 1
+  }
+}

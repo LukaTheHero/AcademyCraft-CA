@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:node_basic"
+    },
+    "title": {
+      "text": "First contact"
+    },
+    "description": {
+      "text": "Obtain a wireless node."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "academycraft_ca:node_basic",
+              "academycraft_ca:node_standard",
+              "academycraft_ca:node_advanced"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "academycraft_ca:root"
+}

@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:crystal_pure"
+    },
+    "title": {
+      "text": "Level 5"
+    },
+    "description": {
+      "text": "Reach class level 5."
+    },
+    "frame": "challenge",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "academycraft_ca:ac_level_3"
+}

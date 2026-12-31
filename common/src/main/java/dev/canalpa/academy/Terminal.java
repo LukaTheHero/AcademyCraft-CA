@@ -10,9 +10,9 @@ import static dev.canalpa.academy.Optics.*;
 
 /** Overdrive. Draw in device pixels and keep all pointer geometry in the same 1280x720 space. */
 final class Terminal extends Screen {
-    static final Layer board=new Layer("network",1280,720),small=new Layer("quick",373,347);
+    static final Layer board=new Layer("network",1280,720),small=new Layer("quick",373,580);
     boolean quick,dragging,panning;
-    int tab=tree.energy()>=0?1:0;
+    int tab=0;
     Node selected=Node.ARC;
     double zoom=1,panX,panY;
     int held=-1,preview;
@@ -20,12 +20,12 @@ final class Terminal extends Screen {
     Terminal(){this(false);}
     Terminal(boolean q){
         super(Component.literal("Ability Developer"));
-        quick=q && tree.discipline()==1;
-        if(quick)selected=last.node();
+        quick=q;
+        if(quick)selected=id()==1?last.node():Node.ARC;
     }
     @Override public boolean isPauseScreen(){return false;}
     // Reuse the two texture IDs across screens. Iris can still reference the last GUI sampler.
-    @Override public void removed(){if(held>=0)apply();}
+    @Override public void removed(){if(held>=0)apply();if(tree.device()>0)send.accept(new Protocol.Action(Protocol.UNLINK));}
     static double pixelScale(){return Math.min(3,Math.min(mc.getWindow().getWidth()/1280d,mc.getWindow().getHeight()/720d));}
     static void overlay(GuiGraphics g){Sight.render(g);}
     int id(){return tree.discipline();}
@@ -36,17 +36,31 @@ final class Terminal extends Screen {
     }
     boolean known(Node n){return n.has(tree.nodes());}
     boolean alt(){return id()==1 && known(selected) && (selected==Node.NOVA || selected==Node.ROAM);}
-    boolean available(){return id()>0 && tree.study()<0 && !tree.infinite() && selected.reachable(tree.nodes(),id()) && points()>0 && (selected.skill==null || tree.energy()>=1000*selected.skill.tier);}
+    int lessonCost(){return selected.skill==null?0:Training.RF[tree.device()]*Training.stim(selected.skill.tier);}
+    int levelCost(){return Training.RF[tree.device()]*Training.steps(tree.rank(),tree.transforming());}
+    boolean canLevel(){return tree.study()==-1 && tree.device()>0 && tree.energy()>=levelCost() &&
+        (id()==0 || !tree.infinite() && (tree.transforming() || tree.rank()<5 && tree.xp()>=Training.threshold(tree.rank())));}
+    String promotion(){
+        if(tree.study()==-2)return "DEVELOPING  "+((tree.remaining()+19)/20)+" s";
+        if(tree.device()==0)return "CONNECT TO A POD";
+        if(tree.transforming())return "SWITCH  /  "+levelCost()+" RF";
+        if(id()==0)return "AWAKEN  /  "+levelCost()+" RF";
+        if(tree.rank()>=5)return "LEVEL 05";
+        if(tree.xp()<Training.threshold(tree.rank()))return "LV "+(tree.rank()+1)+"   /   "+(Training.threshold(tree.rank())-tree.xp())+" XP LEFT";
+        return "LEVEL UP    "+levelCost()+" RF";
+    }
+    boolean available(){return id()>0 && tree.study()==-1 && tree.device()>0 && !tree.infinite() && selected.reachable(tree.nodes(),id()) && points()>0 && (selected.skill==null || tree.rank()>=selected.skill.tier && tree.energy()>=lessonCost());}
     String action(){
         if(id()==0)return "NO CLASS ASSIGNED";
-        if(tree.study()>=0)return "LEARNING   /   "+(tree.remaining()+19)/20+" s";
+        if(tree.study()!=-1)return "LEARNING   /   "+(tree.remaining()+19)/20+" s";
         if(alt())return (selected==Node.ROAM?tree.follow():tree.nova())?"DISABLE ALTERNATE":"ENABLE ALTERNATE";
         if(known(selected))return controls().isEmpty()?"LEARNED":"QUICK TUNE     /     "+label(tune);
         if(!selected.reachable(tree.nodes(),id()))return "REQUIRES   "+title(selected.gate(id())).toUpperCase(Locale.ROOT);
         if(points()==0)return "EARN "+(30-tree.xp()%30)+" XP FOR A POINT";
+        if(tree.device()==0)return "CONNECT TO A DEVELOPER";
         if(selected.skill==null)return "UNLOCK     /     1 POINT";
-        if(tree.energy()<0)return "CONNECT TO A DEVELOPER";
-        return (available()?"LEARN    /    1 POINT    /    ":"NEEDS    ")+selected.skill.tier+",000 RF";
+        if(tree.rank()<selected.skill.tier)return "REQUIRES LEVEL 0"+selected.skill.tier;
+        return (available()?"LEARN    /    1 POINT    /    ":"NEEDS    ")+lessonCost()+" RF";
     }
     void execute(){
         if(alt())send.accept(new Protocol.Action(selected==Node.ROAM?Protocol.FOLLOW:Protocol.INVERT));
@@ -69,7 +83,7 @@ final class Terminal extends Screen {
     int ny(Node n){return (int)(356+panY+n.y*50*zoom);}
     Node at(double x,double y) {
         if(quick){
-            if(y>=38 && y<75 && x>14 && x<354)return quickTabs[(int)((x-14)/85)];
+            if(id()==1 && y>=38 && y<75 && x>14 && x<354)return quickTabs[(int)((x-14)/85)];
         } else if(tab==0 && x>=86 && x<754 && y>137 && y<576){
             for(Node n:Node.ALL)if(Math.hypot(x-nx(n),y-ny(n))<(n.skill==null?15:21)*Math.sqrt(zoom))return n;
         } else if(tab==1 && x>=104 && x<=370 && y>=171 && y<603)return Skill.ALL[(int)((y-171)/48)].node();
@@ -93,7 +107,13 @@ final class Terminal extends Screen {
             int sides=major?6:4;
             double[] polygon=new double[sides*2+2];
             for(int i=0;i<=sides;i++){double t=i*2*Math.PI/sides;polygon[2*i]=x+r*Math.sin(t);polygon[2*i+1]=y-r*Math.cos(t);}
-            o.fill(focus?ICE:lit?0xff103f66:0xff061326,polygon);o.line(c,focus?2:1.3,polygon);
+            if(major){
+                o.round(x-r,y-r,2*r,2*r,r,c);
+                o.round(x-r+1.7,y-r+1.7,2*r-3.4,2*r-3.4,r-1.7,focus?ICE:lit?0xff103f66:0xff061326);
+                if(focus)o.arc(x,y,r+4,15,210,1.5,ICE);
+            }else{
+                o.fill(focus?ICE:lit?0xff103f66:0xff061326,polygon);o.line(c,1.3,polygon);
+            }
             if(major){
                 o.icon(x,y,n.skill,focus?DARK:c,r/32);
                 String name=id()==1?n.skill.shortName:Discipline.shortName(id(),n.skill);
@@ -159,9 +179,9 @@ final class Terminal extends Screen {
         }
     }
     void draw(Optics o,Node hot){
-        o.round(79,76,1122,556,24,0xdf609fc2);
-        o.round(80,77,1120,554,23,0xff061528);
-        o.round(81,78,1118,58,22,0xff102f4c);o.rect(81,108,1118,28,0xff102f4c);
+        o.round(79,76,1122,556,24,0x52609fc2);
+        o.round(80,77,1120,554,23,0xee061528);
+        o.round(81,78,1118,58,22,0xe4102f4c);o.rect(81,108,1118,28,0xff102f4c);
         o.line(ICE,1.5,105,77,491,77,502,84,643,84,655,77,1018,77);
         o.line(LINE,1,82,136,1198,136);
         o.fill(ICE,105,118,118,94,127,94,114,118);
@@ -172,16 +192,27 @@ final class Terminal extends Screen {
             o.mid(i==0?"SKILL TREE":"ABILITIES",x+68,113,MEDIUM,14,tab==i?WHITE:MUTED);
             if(tab==i)o.round(x+12,134,112,2,1,ICE);
         }
-        o.text(points()+"  PTS",768,113,MEDIUM,15,ICE);
+        o.text(points()+"  PTS",700,113,MEDIUM,14,ICE);
+        if(id()>0){
+            o.round(764,92,216,32,8,canLevel()?ICE:0xff1e4263);
+            o.mid(promotion(),872,113,MEDIUM,13,canLevel()?DARK:MUTED);
+        }else o.mid("CLASSLESS",870,113,MEDIUM,14,ICE);
         o.right(tree.energy()<0?"OFFLINE":String.format(Locale.ROOT,"%,d RF",tree.energy()),1115,114,MEDIUM,16,ICE);
         o.round(1145,91,34,34,10,0xff193e60);o.mid("×",1162,115,BODY,23,WHITE);
         if(id()==0){
-            o.mid("NO CLASS ASSIGNED",640,340,TITLE,41,WHITE);
-            o.mid("An operator can assign a class with /academycraft class",640,380,BODY,17,ICE);return;
+            lightning(o,359,162,562,126);
+            o.mid("ABILITY INDUCTION",640,341,TITLE,42,WHITE);
+            o.mid(tree.factor()==0?"Random class":Discipline.names[tree.factor()]+"   /   Induction Factor",640,385,MEDIUM,21,ICE);
+            o.mid("Carry an Induction Factor to choose your class. The Developer consumes it on completion.",640,429,BODY,16,MUTED);
+            o.round(456,475,368,52,12,canLevel()?ICE:0xff23486a);
+            o.mid(promotion(),640,508,MEDIUM,18,canLevel()?DARK:WHITE);
+            if(tree.study()==-2)o.round(456,542,368*(1-tree.remaining()/(double)Math.max(1,5*Training.TICKS[tree.device()])),3,1,ICE);
+            else if(tree.device()>0)o.mid("Keep this screen open until induction finishes.",640,562,MEDIUM,15,MUTED);
+            return;
         }
         int x=tab==0?796:409,right=tab==0?1157:863,w=right-x;
         if(tab==0){
-            graph(o,hot);o.round(766,152,418,460,16,0xff0c2540);
+            graph(o,hot);o.round(766,152,418,460,16,0xd9112c46);
         }else{
             o.line(LINE,1,381,137,381,630);
             for(Skill k:Skill.ALL){
@@ -198,7 +229,7 @@ final class Terminal extends Screen {
         var root=Discipline.root(selected);
         o.glow(x+w*.51,240,68,0xff056dcd);
         o.icon(x+w/2,240,root==null?Skill.ARC:root.skill,WHITE,2.25);
-        String rank=Discipline.names[id()].toUpperCase(Locale.ROOT)+"   /   LV 0"+Node.level(tree.nodes());
+        String rank=Discipline.names[id()].toUpperCase(Locale.ROOT)+"   /   LV 0"+tree.rank();
         o.text(rank,x,342,MEDIUM,13,ICE);
         if(selected.skill!=null)o.right(bind(selected.skill),right,342,MEDIUM,13,WHITE);
         String name=title(selected).toUpperCase(Locale.ROOT);
@@ -212,24 +243,37 @@ final class Terminal extends Screen {
                 var arc=new Discharge.Setting(tree.output(),tree.nodes(),cp);
                 stats=Node.cost(tree.nodes(),cost)+" CP    /    "+arc.damage()+" DMG    /    "+arc.range()+" m    /    WATER "+(6+tree.output()*14/100)+" m";
             }
-            o.text(stats,x,523,MEDIUM,14,ICE);
+            String time=String.format(Locale.ROOT,"%.2f s",CastRules.ticks(id(),k,tree.nodes())/20d).replace(".00 "," ");
+            o.text(stats,x,523,MEDIUM,Math.min(14,14f*(w-71)/o.width(stats,MEDIUM,14)),ICE);
+            o.right(time,right,523,MEDIUM,14,WHITE);
         }
         boolean can=alt() || available() || !controls().isEmpty();
         o.round(x,548,w,46,10,can?ICE:0xff1b3d58);
         String call=action();o.mid(call,x+w/2,577,MEDIUM,Math.min(16,(w-24)*16f/o.width(call,MEDIUM,16)),can?DARK:WHITE);
-        if(tree.study()>=0)o.round(x,600,w*(1-tree.remaining()/(double)Node.ALL[tree.study()].skill.duration()),3,2,ICE);
+        if(tree.study()>=0)o.round(x,600,w*(1-tree.remaining()/(double)Math.max(1,Training.TICKS[tree.device()]*Training.stim(Node.ALL[tree.study()].skill.tier))),3,2,ICE);
     }
 
+    record Option(String name,boolean enabled,int code){}
+    List<Option> options(){
+        List<Option> items=new ArrayList<>();
+        if(id()==1 && known(Node.NOVA))items.add(new Option("Pulse Inversion",tree.nova(),Protocol.INVERT));
+        if(id()==1 && known(Node.ROAM))items.add(new Option("Stormfront",tree.follow(),Protocol.FOLLOW));
+        for(Skill k:Skill.ALL)if(CastRules.destructive(id(),k) && known(k.node()))
+            items.add(new Option((id()==1?"Mass Driver":title(k.node()))+"  /  Break blocks",(tree.safe()&(1<<k.ordinal()))==0,Protocol.TERRAIN+k.ordinal()));
+        return items;
+    }
+    int optionY(){return id()==1?92+46*Math.max(1,controls().size()):54;}
     void quickPanel(Optics o) {
-        int height=112+46*Math.max(2,controls().size());
+        int height=optionY()+49+Math.max(id()==1?0:1,options().size())*37;
         o.round(0,0,369,height,17,0xc950bdf9);o.round(1,1,367,height-2,16,0xfa061629);
         o.text("QUICK TUNE",18,28,TITLE,23,WHITE);o.right(label(tune)+"   ×",348,28,MEDIUM,14,ICE);
-        for(int i=0;i<4;i++){
+        if(id()==1)for(int i=0;i<4;i++){
             Node n=quickTabs[i];o.round(15+i*85,41,81,31,6,n==selected?ICE:0xff113353);
             o.mid(n.skill.shortName,55+i*85,62,MEDIUM,14,n==selected?DARK:known(n)?WHITE:MUTED);
         }
         List<Slider> list=controls();
-        if(list.isEmpty())o.mid(known(selected)?"Unlock Motor cortex in the skill tree":"Learn "+title(selected)+" first",184,152,BODY,15,MUTED);
+        if(id()==1 && list.isEmpty())o.mid(known(selected)?"Unlock Motor Cortex in the tree":"Learn "+title(selected)+" first",184,109,BODY,15,MUTED);
+        if(id()!=1 && options().isEmpty())o.mid("No adjustable abilities learned",184,76,BODY,15,MUTED);
         for(int i=0;i<list.size();i++){
             Slider t=list.get(i);int y=110+i*46,value=held==i?preview:t.value;
             double f=(double)(value-t.min)/Math.max(1,t.max-t.min);
@@ -237,19 +281,28 @@ final class Terminal extends Screen {
             o.round(22,y+6,323,4,2,LINE);o.round(22,y+6,323*f,4,2,BLUE);
             o.glow(22+323*f,y+8,14,0xcc16afff);o.round(19+323*f,y,6,16,3,WHITE);
         }
-        o.text("SCROLL TO ADJUST   /   "+label(guide)+"   SKILL TREE",22,height-16,MEDIUM,11,ICE);
+        int row=optionY();
+        for(Option item:options()){
+            o.round(16,row,337,32,8,0xff113353);
+            o.text(item.name,25,row+21,MEDIUM,13,WHITE);
+            o.round(302,row+8,38,16,8,item.enabled?BLUE:0xff38506a);
+            o.round(item.enabled?325:305,row+10,12,12,6,WHITE);
+            row+=37;
+        }
+        o.text(label(tune)+"   CLOSE",22,height-15,MEDIUM,11,ICE);
     }
-    double left(){return quick?20*pixelScale():mc.getWindow().getWidth()*.5-640*pixelScale();}
-    double top(){return quick?188*pixelScale():mc.getWindow().getHeight()*.5-360*pixelScale();}
-    double ux(double x){return (x/width*mc.getWindow().getWidth()-left())/pixelScale();}
-    double uy(double y){return (y/height*mc.getWindow().getHeight()-top())/pixelScale();}
+    double scale(){return pixelScale()*(quick?1:Math.min(1,Math.max(.77,1450d/mc.getWindow().getWidth())));}
+    double left(){return quick?20*scale():mc.getWindow().getWidth()*.5-640*scale();}
+    double top(){return quick?95*scale():mc.getWindow().getHeight()*.5-360*scale();}
+    double ux(double x){return (x/width*mc.getWindow().getWidth()-left())/scale();}
+    double uy(double y){return (y/height*mc.getWindow().getHeight()-top())/scale();}
     @Override public void render(GuiGraphics g,int mx,int my,float dt){
         Node hot=at(ux(mx),uy(my));
         int key=Objects.hash(tree,selected,held,preview,hot,tab,panX,panY,zoom,skills.stream().map(FieldClient::label).toList());
-        if(quick)small.show(g,left(),top(),pixelScale(),key,this::quickPanel);
+        if(quick)small.show(g,left(),top(),scale(),key,this::quickPanel);
         else {
-            g.fillGradient(0,0,width,height,0x57002138,0x93042136);
-            board.show(g,left(),top(),pixelScale(),key,o->draw(o,hot));
+            g.fillGradient(0,0,width,height,0x39002138,0x76042136);
+            board.show(g,left(),top(),scale(),key,o->draw(o,hot));
         }
     }
     int sliderIndex(double x,double y){
@@ -270,7 +323,14 @@ final class Terminal extends Screen {
     @Override public boolean mouseClicked(double x,double y,int b){
         double a=ux(x),c=uy(y);if(b==1 && tab==0 && !quick){zoom=1;panX=panY=0;return true;}if(b!=0)return false;
         if(quick?a>309 && c<38:c>87 && c<130 && a>1139 && a<1191){onClose();return true;}
+        if(!quick && ((id()>0 && c>=92 && c<=124 && a>=764 && a<=980) || (id()==0 && c>=475 && c<=527 && a>=456 && a<=824))){
+            if(canLevel())send.accept(new Protocol.Action(Protocol.ASCEND));return true;
+        }
         if(id()==0)return true;
+        if(quick && a>=16 && a<=353 && c>=optionY()){
+            int row=(int)((c-optionY())/37);var items=options();
+            if(row<items.size())send.accept(new Protocol.Action(items.get(row).code));return true;
+        }
         if(!quick && c>=89 && c<=130 && a>=405 && a<689){
             tab=(int)((a-405)/142);if(tab==1 && selected.skill==null)selected=Discipline.root(selected)==null?Node.ARC:Discipline.root(selected);return true;
         }
@@ -295,10 +355,11 @@ final class Terminal extends Screen {
         return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
-        if(tune.matches(key,scan) && id()==1){
+        if(tune.matches(key,scan) && id()>0){
             if(quick)onClose();else{quick=true;selected=last.node();}return true;
         }
         if(guide.matches(key,scan)){
+            if(!developerKey())return true;
             if(quick){quick=false;tab=0;}else onClose();return true;
         }
         if(key==67){compact=!compact;return true;}

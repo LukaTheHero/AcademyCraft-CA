@@ -38,7 +38,7 @@ final class Discharge {
         if(hit!=null) b=hit.getLocation();
         Progress.train(p,Skill.ARC);
         s.flux.spend(power.cost(),power.heat());
-        s.flux.arcCD=Node.cooldown(s.flux.nodes,Skill.ARC.cooldown);
+        s.flux.arcCD=CastRules.ticks(1,Skill.ARC,s.flux.nodes);
         fx(p,ARC_FLASH,a,b,power.output());
         sound(p,a,Audio.ARC,.72f,1.15f-power.output()*.003f);
         var lightning=new Lightning(p);

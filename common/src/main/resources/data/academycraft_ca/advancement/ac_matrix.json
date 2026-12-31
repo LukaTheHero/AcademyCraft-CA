@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:matrix"
+    },
+    "title": {
+      "text": "Wireless grid"
+    },
+    "description": {
+      "text": "Craft a Matrix."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "academycraft_ca:matrix"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "academycraft_ca:ac_node"
+}

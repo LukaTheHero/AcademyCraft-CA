@@ -1,35 +1,131 @@
 {
   "variants": {
-    "facing=north,part=head": {
-      "model": "academycraft_ca:block/ability_developer_head",
-      "y": 0
-    },
     "facing=north,part=foot": {
       "model": "academycraft_ca:block/ability_developer",
+      "y": 0
+    },
+    "facing=east,part=foot": {
+      "model": "academycraft_ca:block/ability_developer",
+      "y": 90
+    },
+    "facing=south,part=foot": {
+      "model": "academycraft_ca:block/ability_developer",
+      "y": 180
+    },
+    "facing=west,part=foot": {
+      "model": "academycraft_ca:block/ability_developer",
+      "y": 270
+    },
+    "facing=north,part=head": {
+      "model": "academycraft_ca:block/ability_developer_head",
       "y": 0
     },
     "facing=east,part=head": {
       "model": "academycraft_ca:block/ability_developer_head",
       "y": 90
     },
-    "facing=east,part=foot": {
-      "model": "academycraft_ca:block/ability_developer",
-      "y": 90
-    },
     "facing=south,part=head": {
       "model": "academycraft_ca:block/ability_developer_head",
-      "y": 180
-    },
-    "facing=south,part=foot": {
-      "model": "academycraft_ca:block/ability_developer",
       "y": 180
     },
     "facing=west,part=head": {
       "model": "academycraft_ca:block/ability_developer_head",
       "y": 270
     },
-    "facing=west,part=foot": {
-      "model": "academycraft_ca:block/ability_developer",
+    "facing=north,part=back": {
+      "model": "academycraft_ca:block/ability_developer_back",
+      "y": 0
+    },
+    "facing=east,part=back": {
+      "model": "academycraft_ca:block/ability_developer_back",
+      "y": 90
+    },
+    "facing=south,part=back": {
+      "model": "academycraft_ca:block/ability_developer_back",
+      "y": 180
+    },
+    "facing=west,part=back": {
+      "model": "academycraft_ca:block/ability_developer_back",
+      "y": 270
+    },
+    "facing=north,part=console": {
+      "model": "academycraft_ca:block/ability_developer_console",
+      "y": 0
+    },
+    "facing=east,part=console": {
+      "model": "academycraft_ca:block/ability_developer_console",
+      "y": 90
+    },
+    "facing=south,part=console": {
+      "model": "academycraft_ca:block/ability_developer_console",
+      "y": 180
+    },
+    "facing=west,part=console": {
+      "model": "academycraft_ca:block/ability_developer_console",
+      "y": 270
+    },
+    "facing=north,part=couch": {
+      "model": "academycraft_ca:block/ability_developer_couch",
+      "y": 0
+    },
+    "facing=east,part=couch": {
+      "model": "academycraft_ca:block/ability_developer_couch",
+      "y": 90
+    },
+    "facing=south,part=couch": {
+      "model": "academycraft_ca:block/ability_developer_couch",
+      "y": 180
+    },
+    "facing=west,part=couch": {
+      "model": "academycraft_ca:block/ability_developer_couch",
+      "y": 270
+    },
+    "facing=north,part=column": {
+      "model": "academycraft_ca:block/ability_developer_column",
+      "y": 0
+    },
+    "facing=east,part=column": {
+      "model": "academycraft_ca:block/ability_developer_column",
+      "y": 90
+    },
+    "facing=south,part=column": {
+      "model": "academycraft_ca:block/ability_developer_column",
+      "y": 180
+    },
+    "facing=west,part=column": {
+      "model": "academycraft_ca:block/ability_developer_column",
+      "y": 270
+    },
+    "facing=north,part=lamp": {
+      "model": "academycraft_ca:block/ability_developer_lamp",
+      "y": 0
+    },
+    "facing=east,part=lamp": {
+      "model": "academycraft_ca:block/ability_developer_lamp",
+      "y": 90
+    },
+    "facing=south,part=lamp": {
+      "model": "academycraft_ca:block/ability_developer_lamp",
+      "y": 180
+    },
+    "facing=west,part=lamp": {
+      "model": "academycraft_ca:block/ability_developer_lamp",
+      "y": 270
+    },
+    "facing=north,part=crown": {
+      "model": "academycraft_ca:block/ability_developer_crown",
+      "y": 0
+    },
+    "facing=east,part=crown": {
+      "model": "academycraft_ca:block/ability_developer_crown",
+      "y": 90
+    },
+    "facing=south,part=crown": {
+      "model": "academycraft_ca:block/ability_developer_crown",
+      "y": 180
+    },
+    "facing=west,part=crown": {
+      "model": "academycraft_ca:block/ability_developer_crown",
       "y": 270
     }
   }

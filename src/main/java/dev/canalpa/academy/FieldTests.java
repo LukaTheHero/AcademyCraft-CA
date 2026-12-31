@@ -326,4 +326,148 @@ public final class FieldTests {
         h.assertTrue(Progress.nodes(player)==original && r.xp==30,"Override corrupted progression");
         Electromaster.leave(player);h.succeed();
     }
+    private static net.minecraft.server.level.ServerPlayer tester(GameTestHelper h){
+        var p=new net.neoforged.neoforge.common.util.FakePlayer(h.getLevel(),
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"AcademyQA"));
+        var pos=h.absolutePos(new BlockPos(3,2,4));
+        p.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        return p;
+    }
+    @GameTest(template="field_room") public static void castTiming(GameTestHelper h){
+        var p=tester(h);Electromaster.select(p,1);Electromaster.infinite(p,true);
+        var s=Electromaster.session(p);
+        h.assertTrue(CastRules.ticks(1,Skill.RAIL,Node.START)==300,"Railgun starting cooldown");
+        h.assertTrue(CastRules.ticks(1,Skill.ARC,Node.START)==15,"Arc starting cooldown");
+        h.assertTrue(!CastRules.held(1,Skill.ARC,Node.START) && CastRules.held(1,Skill.ARC,Node.FULL),"Sustain");
+        for(int id=1;id<=4;id++)for(Skill k:Skill.ALL){
+            h.assertTrue(CastRules.ticks(id,k,Node.FULL)>0,"No cooldown");
+            if(id>1 || (k!=Skill.ARC && k!=Skill.CURRENT))h.assertTrue(!CastRules.held(id,k,Node.FULL),"Repeated "+k);
+        }
+        var body=new Protocol.Action(Protocol.CAST+Skill.BODY.ordinal());
+        Electromaster.input(p,body);int cd=s.cooldowns[Skill.BODY.ordinal()];
+        s.body=1;Electromaster.input(p,body);
+        h.assertTrue(cd>0 && s.body==1,"Infmode ignored cooldown");
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void terrainPreferences(GameTestHelper h){
+        var p=tester(h);var data=Progress.record(p);Electromaster.select(p,1);
+        var toggle=new Protocol.Action(Protocol.TERRAIN+Skill.RAIL.ordinal());
+        Electromaster.input(p,toggle);h.assertTrue(data.breaks(Skill.RAIL),"Locked ability changed");
+        Electromaster.infinite(p,true);Electromaster.input(p,toggle);
+        h.assertTrue(!data.breaks(Skill.RAIL),"Could not prevent excavation");
+        Electromaster.select(p,2);h.assertTrue(data.breaks(Skill.RAIL),"Class preferences leaked");
+        Electromaster.select(p,1);h.assertTrue(!data.breaks(Skill.RAIL),"Preference lost");
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void induction(GameTestHelper h){
+        var p=tester(h);var data=Progress.record(p);var s=Electromaster.session(p);
+        Training.begin(p,s,null);h.assertTrue(s.job==null,"Remote awakening");
+        var portable=Grid.parts.get("developer_portable").get().getDefaultInstance();
+        p.getInventory().setItem(0,portable);p.getInventory().selected=0;
+        Grid.power(portable).receiveEnergy(10000,false);
+        var factor=Grid.parts.get("factor_teleporter").get().getDefaultInstance();p.getInventory().setItem(1,factor);
+        Electromaster.portable(p);Training.begin(p,s,null);
+        h.assertTrue(s.job!=null && s.remaining==125,"Portable schedule");
+        p.getInventory().setItem(1,net.minecraft.world.item.ItemStack.EMPTY);
+        Training.tick(p,s);h.assertTrue(data.discipline==0 && s.job==null && Grid.power(portable).getEnergyStored()==10000,"Lost factor");
+        p.getInventory().setItem(1,factor);Training.begin(p,s,null);
+        for(int i=0;i<125;i++)Training.tick(p,s);
+        h.assertTrue(data.discipline==3 && data.rank()==1 && data.nodes==Node.START && factor.isEmpty(),"Factor result");
+        h.assertTrue(Grid.power(portable).getEnergyStored()==6250,"RF mismatch");
+        Electromaster.input(p,new Protocol.Action(Protocol.UNLINK));
+        Progress.grant(p,90);Electromaster.input(p,new Protocol.Action(Protocol.LEARN+Node.OUTPUT.ordinal()));
+        h.assertTrue(!Node.OUTPUT.has(data.nodes),"Remote learning");
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void promotion(GameTestHelper h){
+        var p=tester(h);var data=Progress.record(p);
+        var base=h.absolutePos(new BlockPos(3,2,3));var w=h.getLevel();
+        var dev=(DeveloperBlock)((net.minecraft.world.item.BlockItem)Grid.parts.get("dev_advanced").get()).getBlock();
+        var state=dev.defaultBlockState().setValue(DeveloperBlock.POWER,15);
+        w.setBlockAndUpdate(base,state);dev.setPlacedBy(w,base,state,p,net.minecraft.world.item.ItemStack.EMPTY);
+        for(var part:DeveloperBlock.Section.values()){
+            var pos=part.at(base,Direction.NORTH);
+            h.assertTrue(DeveloperBlock.foot(w,pos).equals(base) && Grid.at(w,pos).main()==Grid.at(w,base),"Unlinked "+part);
+        }
+        Electromaster.select(p,1);Electromaster.link(p,base);var s=Electromaster.session(p);
+        Training.begin(p,s,null);h.assertTrue(s.job==null,"Level without XP");
+        Progress.grant(p,40);Training.begin(p,s,null);
+        for(int i=0;i<150;i++)Training.tick(p,s);
+        h.assertTrue(data.rank()==2 && Electromaster.energy(p,s)==9000,"Promotion");
+        data.ranks[1]=3;var cell=Grid.at(w,base);
+        for(int i=0;i<4;i++)cell.battery.receiveEnergy(4000,false);
+        p.getInventory().setItem(0,Grid.parts.get("magnetic_coil").get().getDefaultInstance());
+        p.getInventory().setItem(1,Grid.parts.get("factor_vecmanip").get().getDefaultInstance());
+        Training.begin(p,s,null);
+        for(int i=0;i<450;i++)Training.tick(p,s);
+        h.assertTrue(data.discipline==4 && data.rank()==2 && p.getMainHandItem().isEmpty() && p.getInventory().getItem(1).isEmpty(),"Reset requirements");
+        w.removeBlock(base.north(2).above(2),false);
+        for(var part:DeveloperBlock.Section.values())h.assertTrue(w.getBlockState(part.at(base,Direction.NORTH)).isAir(),"Orphaned "+part);
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void pipes(GameTestHelper h){
+        var w=h.getLevel();var pos=h.absolutePos(new BlockPos(3,2,3));
+        w.setBlockAndUpdate(pos,Grid.units.get("metal_former").get().defaultBlockState());
+        var machine=Grid.at(w,pos);
+        var pipes=w.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,pos,Direction.UP);
+        var iron=net.minecraft.world.item.Items.IRON_INGOT.getDefaultInstance();
+        h.assertTrue(pipes!=null && pipes.insertItem(0,iron,false).isEmpty(),"No automation input");
+        machine.ports.tick();h.assertTrue(pipes.getStackInSlot(0).getCount()==1,"Free production");
+        machine.battery.receiveEnergy(4000,false);for(int i=0;i<15;i++)machine.ports.tick();
+        h.assertTrue(pipes.getStackInSlot(0).isEmpty() && machine.battery.getEnergyStored()==3202,"Recipe cost");
+        h.assertTrue(pipes.extractItem(1,64,false).is(Grid.parts.get("reinforced_iron_plate").get()),"Output");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void fluidProcessing(GameTestHelper h){
+        var w=h.getLevel();var pos=h.absolutePos(new BlockPos(2,2,3));
+        w.setBlockAndUpdate(pos,Grid.units.get("imag_fusor").get().defaultBlockState());
+        var m=Grid.at(w,pos);
+        var fluid=w.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,pos,Direction.NORTH);
+        h.assertTrue(fluid!=null,"No external tank");
+        var water=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,1000);
+        h.assertTrue(fluid.fill(water,net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE)==0,"Mixing water");
+        m.battery.receiveEnergy(3000,false);m.ports.insertItem(0,Grid.parts.get("crystal_low").get().getDefaultInstance(),false);
+        Phase.add(m);Phase.add(m);
+        for(int i=0;i<31;i++)m.ports.tick();
+        h.assertTrue(m.ports.getStackInSlot(1).isEmpty() && m.battery.getEnergyStored()==3000,"Underfilled tank");
+        Phase.add(m);for(int i=0;i<30;i++)m.ports.tick();
+        h.assertTrue(m.tank.isEmpty() && m.battery.getEnergyStored()==1560 &&
+            m.ports.getStackInSlot(1).is(Grid.parts.get("crystal_normal").get()),"Failed crystal processing");
+        h.succeed();
+    }
+    @GameTest(template="field_room") public static void wirelessLink(GameTestHelper h){
+        var w=h.getLevel();var p=tester(h);var pos=h.absolutePos(new BlockPos(2,2,3));
+        var receive=pos.east(3).south();
+        w.setBlockAndUpdate(pos,Grid.units.get("node_basic").get().defaultBlockState());
+        w.setBlockAndUpdate(receive,Grid.units.get("metal_former").get().defaultBlockState());
+        var tx=Grid.at(w,pos);var rx=Grid.at(w,receive);
+        Industry.connect(p,pos);Industry.connect(p,receive);
+        h.assertTrue(tx.links.contains(receive),"Could not link a receiver off-axis");
+        tx.battery.receiveEnergy(900,false);tx.export(receive,null,256);
+        h.assertTrue(tx.battery.getEnergyStored()==644 && rx.battery.getEnergyStored()==256,"Transfer mismatch");
+        Industry.connect(p,pos);Industry.connect(p,receive);
+        h.assertTrue(tx.links.isEmpty(),"Could not disconnect");
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void randomAwakening(GameTestHelper h){
+        var p=tester(h);var s=Electromaster.session(p);
+        var portable=Grid.parts.get("developer_portable").get().getDefaultInstance();
+        p.getInventory().setItem(0,portable);Grid.power(portable).receiveEnergy(4000,false);
+        Electromaster.portable(p);Training.begin(p,s,null);
+        for(int i=0;i<125;i++)Training.tick(p,s);
+        int id=Progress.record(p).discipline;
+        h.assertTrue(id>=1 && id<=4 && Progress.nodes(p)==Node.START,"Classless or overpowered start");
+        Electromaster.leave(p);h.succeed();
+    }
+    @GameTest(template="field_room") public static void incise(GameTestHelper h){
+        var w=h.getLevel();var pos=h.absolutePos(new BlockPos(2,2,3));
+        w.setBlockAndUpdate(pos,Grid.units.get("metal_former").get().defaultBlockState());
+        var machine=Grid.at(w,pos);machine.mode=1;
+        machine.battery.receiveEnergy(1000,false);
+        machine.ports.insertItem(0,Grid.parts.get("reinforced_iron_plate").get().getDefaultInstance(),false);
+        for(int i=0;i<15;i++)machine.ports.tick();
+        var output=machine.ports.extractItem(1,64,false);
+        h.assertTrue(output.is(Grid.parts.get("needle").get()) && output.getCount()==6,"Incise output");
+        h.succeed();
+    }
 }

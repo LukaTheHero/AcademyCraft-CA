@@ -1,0 +1,38 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:tutorial"
+    },
+    "title": {
+      "text": "AcademyCraft"
+    },
+    "description": {
+      "text": "Begin your research."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": false,
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "academycraft_ca:tutorial",
+              "academycraft_ca:imagsil_ore",
+              "academycraft_ca:imag_silicon_piece",
+              "academycraft_ca:ability_developer",
+              "academycraft_ca:developer_portable",
+              "academycraft_ca:dev_advanced",
+              "academycraft_ca:terminal_installer",
+              "academycraft_ca:crystal_low"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -72,6 +72,7 @@ final class Legacy {
         var affected=new ArrayList<LivingEntity>();
         switch(code) {
             case 21,26 -> {
+                if(!Progress.record(p).breaks(k)){hint(p,"Block destruction disabled in Quick Tune");return;}
                 if(hit.getType()!=HitResult.Type.BLOCK){hint(p,"Aim at terrain");return;}
                 int size=i==1?0:1;var axis=hit.getDirection().getAxis();
                 for(int x=-size;x<=size;x++)for(int y=-size;y<=size;y++)
@@ -127,7 +128,7 @@ final class Legacy {
                     if(!valid(p,pos,reach+2))break;
                     var state=w.getBlockState(pos);
                     if(state.isAir() || state.canBeReplaced())continue;
-                    if(state.hasBlockEntity() || state.getDestroySpeed(w,pos)<0 || state.getDestroySpeed(w,pos)>(code==27?6:1.5)
+                    if(!Progress.record(p).breaks(k) || state.hasBlockEntity() || state.getDestroySpeed(w,pos)<0 || state.getDestroySpeed(w,pos)>(code==27?6:1.5)
                         || !guard.before(p,pos,state) || !w.destroyBlock(pos,false,p))break;
                 }
                 for(var e:w.getEntitiesOfClass(LivingEntity.class,new AABB(a,end).inflate(2),e->combatTarget(p,e)))
@@ -167,7 +168,7 @@ final class Legacy {
         }
         sound(p,a,id==2?Audio.ARC:id==3?Audio.LIFT:Audio.WAVE,.65f,.82f+i*.033f);
         s.flux.spend(cost,k.tier*6+6);
-        s.cooldowns[i]=s.flux.infinite?0:Node.cooldown(bits,(int)((i==5?80:k.cooldown)*((bonuses&2)!=0?.65:1)));
+        s.cooldowns[i]=CastRules.ticks(id,k,bits);
         Progress.train(p,k);
     }
 }

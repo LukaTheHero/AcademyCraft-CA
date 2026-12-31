@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:calc_chip"
+    },
+    "title": {
+      "text": "Circuit breaker"
+    },
+    "description": {
+      "text": "Overload your field."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "academycraft_ca:dev_category"
+}

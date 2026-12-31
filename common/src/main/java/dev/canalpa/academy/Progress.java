@@ -20,7 +20,10 @@ final class Progress extends SavedData {
         long nodes=Node.START;
         int xp,output=20,count=1;
         boolean nova,follow;
-        int discipline;
+        int discipline,apps;
+        final int[] ranks=new int[5],safe=new int[5];
+        int rank(){return discipline==0?0:Math.max(1,ranks[discipline]);}
+        boolean breaks(Skill k){return (safe[discipline] & (1<<k.ordinal()))==0;}
         int[] tuning=Tuning.defaults();
         long[] trees=new long[5];
         int[] earned=new int[5];
@@ -52,6 +55,7 @@ final class Progress extends SavedData {
         if(r.discipline==0) return; int before=r.xp;
         r.xp=Math.clamp((long)before+amount,0,Node.MAX_XP);
         if(before!=r.xp) {
+            if(r.xp==Node.MAX_XP)AimCommands.award(p,"ac_exp_full");
             dirty(p);
             if(before/Node.PER_POINT<r.xp/Node.PER_POINT)
                 Electromaster.hint(p,Discipline.names[r.discipline]+"   /   "+Node.points(r.nodes,r.xp)+" points available");
@@ -70,8 +74,10 @@ final class Progress extends SavedData {
                 Record r=new Record();
                 CompoundTag t=entries.getCompound(key);
                 r.discipline=version>=4?Math.clamp(t.getInt("class"),0,4):1;
+                r.apps=t.getInt("apps")&15;
                 r.follow=t.getBoolean("follow");
                 for(int j=1;j<=4;j++) {
+                    r.ranks[j]=Math.clamp(t.getInt("rank"+j),0,5);r.safe[j]=t.getInt("terrain"+j)&511;
                     r.trees[j]=t.getLong("tree"+j)&Node.FULL;
                     r.earned[j]=Math.clamp(t.getInt("xp"+j),0,Node.MAX_XP);
                 }
@@ -101,6 +107,12 @@ final class Progress extends SavedData {
                     }
                     r.xp=Math.max(r.xp,(Long.bitCount(r.nodes)-2)*Node.PER_POINT);
                 }
+                if(version<5)for(int j=1;j<5;j++){
+                    long learned=j==r.discipline?r.nodes:r.trees[j];
+                    if(learned==0)continue;
+                    r.ranks[j]=Node.level(learned);
+                    for(Skill k:Skill.ALL)if(k.node().has(learned))r.ranks[j]=Math.max(r.ranks[j],k.tier);
+                }
                 result.records.put(id,r);
             } catch(IllegalArgumentException ignored) { /* Skip invalid UUIDs. */ }
         }
@@ -112,8 +124,8 @@ final class Progress extends SavedData {
             CompoundTag t=new CompoundTag(),nodes=new CompoundTag();
             for(Node n:Node.ALL) if(n.has(r.nodes)) nodes.putBoolean(n.name(),true);
             t.put("nodes",nodes);
-            t.putInt("class",r.discipline);t.putBoolean("follow",r.follow);
-            for(int j=1;j<=4;j++){t.putLong("tree"+j,r.trees[j]);t.putInt("xp"+j,r.earned[j]);}
+            t.putInt("apps",r.apps);t.putInt("class",r.discipline);t.putBoolean("follow",r.follow);
+            for(int j=1;j<=4;j++){t.putInt("rank"+j,r.ranks[j]);t.putInt("terrain"+j,r.safe[j]);t.putLong("tree"+j,r.trees[j]);t.putInt("xp"+j,r.earned[j]);}
             for(Tuning key:Tuning.values()) t.putInt(key.name(),r.tuning[key.ordinal()]);
             t.putInt("xp",r.xp);t.putInt("output",r.output);t.putInt("count",r.count);
             t.putBoolean("nova",r.nova);
@@ -126,7 +138,7 @@ final class Progress extends SavedData {
             t.put("cargo",cargo);
             entries.put(id.toString(),t);
         });
-        tag.put("players",entries);tag.putInt("version",4);
+        tag.put("players",entries);tag.putInt("version",5);
         return tag;
     }
 }

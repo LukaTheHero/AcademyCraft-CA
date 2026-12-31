@@ -37,7 +37,7 @@ final class Powers {
                     int amount=store.extractEnergy(Math.min(1000,(room*1000+gain-1)/gain),true);
                     if(amount*gain<1000){hint(p,"No RF available");return;}
                     s.flux.cp=Math.min(s.flux.max(),s.flux.cp+store.extractEnergy(amount,false)*gain/1000);
-                    s.cooldowns[k.ordinal()]=s.flux.infinite?0:Node.cooldown(nodes,k.cooldown);
+                    s.cooldowns[k.ordinal()]=CastRules.ticks(1,k,s.flux.nodes);
                     fx(p,BOLT,eye,pos.getCenter(),0);return;
                 }
                 if(store.receiveEnergy(rf,false)<=0){hint(p,"Machine full or input disabled");return;}
@@ -58,7 +58,11 @@ final class Powers {
                 fx(p,PULL,eye,hit.getLocation(),0);
                 sound(p,eye,SoundEvents.TRIDENT_RIPTIDE_1.value(),.6f,1.65f);
             }
-            case SCAN -> scan(p);
+            case SCAN -> {
+                s.vision=Node.MEMORY.has(nodes)?400:200;
+                direct.accept(p,new Pulse(VISION,p.getId(),eye,Vec3.ZERO,s.vision));
+                sound(p,eye,Audio.LIFT,.52f,1.62f);
+            }
             case BODY -> {
                 s.body=Node.PULSE.has(nodes)?360:240;Enhancement.apply(p,s);
                 if(Node.REPAIR.has(nodes)) p.heal(6);
@@ -89,7 +93,7 @@ final class Powers {
     }
     private static void spend(ServerPlayer p,Session s,Skill k,int heat) {
         s.flux.spend(k.cost,heat);
-        s.cooldowns[k.ordinal()]=s.flux.infinite?0:Node.cooldown(s.flux.nodes,k.cooldown);
+        s.cooldowns[k.ordinal()]=CastRules.ticks(1,k,s.flux.nodes);
         Progress.train(p,k);
     }
     static void strike(ServerPlayer p,Session s,boolean storm,Vec3 end) {
@@ -129,20 +133,5 @@ final class Powers {
         if(moving && --s.volleys>0) s.storm=20;
         syncTree(p,s);
     }
-    private static void scan(ServerPlayer p) {
-        Vec3 origin=p.getEyePosition();
-        List<Vec3> found=new ArrayList<>();
-        BlockPos base=BlockPos.containing(origin);
-        int r=Node.range(Progress.nodes(p),Progress.has(p,Node.SONAR)?15:10);
-        for(BlockPos pos:BlockPos.betweenClosed(base.offset(-r,-r,-r),base.offset(r,r,r))) {
-            if(!pos.closerToCenterThan(origin,r) || !p.level().hasChunkAt(pos)) continue;
-            if(p.level().getBlockState(pos).is(METAL)) found.add(pos.getCenter());
-        }
-        found.sort(Comparator.comparingDouble(origin::distanceToSqr));
-        fx(p,RADAR,p.position(),origin,0);
-        for(Vec3 point:found.subList(0,Math.min(24,found.size())))
-            direct.accept(p,new Pulse(DETECT,p.getId(),point,origin,Progress.has(p,Node.MEMORY)?200:100));
-        hint(p,found.isEmpty()?"No metal within "+r+" blocks":found.size()+" metal signals • tracking "+Math.min(24,found.size()));
-        sound(p,origin,SoundEvents.AMETHYST_BLOCK_RESONATE,.8f,1.3f);
-    }
+
 }

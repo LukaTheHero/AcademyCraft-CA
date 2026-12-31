@@ -8,19 +8,20 @@ public final class Flux {
     boolean infinite;
     int max() {return Node.cp(nodes);}
     boolean ready(int cost) {return infinite || (cp>=Node.cost(nodes,cost) && lockout==0);}
-    void fill() {cp=max();heat=lockout=recovery=arcCD=moveCD=railCD=0;}
+    void refill() {cp=max();heat=lockout=recovery=0;}
+    void fill(){refill();arcCD=moveCD=railCD=0;}
     void spend(int cost,int strain) {
-        if(infinite) {fill();return;}
+        if(infinite) {refill();return;}
         cp=Math.max(0,cp-Node.cost(nodes,cost));
         recovery=Node.RESTART.has(nodes)?14:26;
         heat=Math.min(100,heat+(Node.COOL.has(nodes)?Math.round(.8f*strain):strain));
         if(heat==100) lockout=Node.EARTH.has(nodes)?35:70;
     }
     void tick() {
-        if(infinite) {fill();return;}
         if(arcCD>0) arcCD--;
         if(moveCD>0) moveCD--;
         if(railCD>0) railCD--;
+        if(infinite) {refill();return;}
         if(lockout>0 && --lockout==0) heat=0;
         if(recovery>0) recovery--;
         else {

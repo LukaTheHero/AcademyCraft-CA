@@ -31,6 +31,7 @@ final class Magnet {
             for(int i=0;i<n;i++) s.flight.add(new Projectile(p,r.cargo.get(i),i,n));
             fx(p,CLEAR,Vec3.ZERO,Vec3.ZERO,0);
             sound(p,p.position(),Audio.WAVE,.75f,1.17f);
+            s.flux.moveCD=CastRules.ticks(1,Skill.MOVE,s.flux.nodes);
             Progress.train(p,Skill.MOVE);
             return;
         }
@@ -71,7 +72,6 @@ final class Magnet {
         }
         if(r.cargo.isEmpty()) {hint(p,"Cannot lift a protected block");return;}
         s.flux.spend(cost+(r.cargo.size()-1)*45,12+4*r.cargo.size());
-        s.flux.moveCD=Node.cooldown(nodes,12);
         broadcast(p);
         sound(p,pos.getCenter(),Audio.LIFT,.7f,1f);
     }

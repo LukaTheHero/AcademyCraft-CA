@@ -35,7 +35,8 @@ public final class Electromaster {
     static final class Session {
         final Flux flux=new Flux();
         BlockPos station;
-        Node studying;
+        Training.Job job;
+        int lastFactor,vision;
         int remaining,lastEnergy=-1,storm,flip=-1,charge=-1,inputTick=-1,inputCount;
         Vec3 target;
         boolean portable;
@@ -43,6 +44,7 @@ public final class Electromaster {
         Vec3 mark;
         Object markWorld;
         Object dimension;
+        BlockPos transmitter,inspector;
         final int[] cooldowns=new int[Skill.ALL.length];
         final List<Magnet.Projectile> flight=new ArrayList<>();
     }
@@ -50,8 +52,8 @@ public final class Electromaster {
         var s=sessions.computeIfAbsent(p,key -> new Session());
         if(s.dimension!=p.level().dimension()) {
             if(s.dimension!=null) {stop(p,s);Magnet.recover(p,s);}
-            s.dimension=p.level().dimension(); s.station=null; s.portable=false;s.studying=null;
-            Enhancement.clear(p,s);s.volleys=s.shield=s.wing=0;s.remaining=s.storm=0;s.charge=s.flip=-1;
+            s.dimension=p.level().dimension();s.transmitter=s.inspector=null; s.station=null; s.portable=false;s.job=null;
+            Enhancement.clear(p,s);s.vision=s.volleys=s.shield=s.wing=0;s.remaining=s.storm=0;s.charge=s.flip=-1;
             if(!Progress.record(p).cargo.isEmpty()) Magnet.recover(p,s);
             s.flux.nodes=Progress.nodes(p);
             s.flux.fill();
@@ -62,14 +64,14 @@ public final class Electromaster {
     static boolean boosted(ServerPlayer p) {var s=sessions.get(p);return s!=null && s.flux.infinite;}
     static void select(ServerPlayer p,int id) {
         var s=session(p); stop(p,s); Magnet.recover(p,s); Enhancement.clear(p,s);
-        s.shield=s.wing=s.volleys=s.storm=s.remaining=0;s.studying=null;
-        fx(p,DISMISS,Vec3.ZERO,Vec3.ZERO,0);
+        s.shield=s.wing=s.volleys=s.storm=s.remaining=0;s.job=null;
+        fx(p,DISMISS,Vec3.ZERO,Vec3.ZERO,0);s.vision=0;direct.accept(p,new Pulse(VISION,p.getId(),Vec3.ZERO,Vec3.ZERO,0));
         Progress.record(p).select(id); Progress.dirty(p);
         s.flux.nodes=Progress.nodes(p); s.flux.fill();Arrays.fill(s.cooldowns,0);refresh(p);
     }
     static void infinite(ServerPlayer p,boolean on) {
         var s=session(p);s.flux.infinite=on;s.flux.nodes=Progress.nodes(p);
-        s.studying=null;s.remaining=0;
+        s.job=null;s.remaining=0;
         if(!on) {Enhancement.clear(p,s);s.shield=s.wing=s.volleys=s.storm=0;stop(p,s);Magnet.recover(p,s);}
         if(on) { s.flux.fill();Arrays.fill(s.cooldowns,0); }
         refresh(p);
@@ -98,14 +100,18 @@ public final class Electromaster {
         if(r.discipline==1){cds[Skill.ARC.ordinal()]=s.flux.arcCD;
         cds[Skill.MOVE.ordinal()]=s.flux.moveCD;
         cds[Skill.RAIL.ordinal()]=s.flux.railCD;}
-        tree.accept(p,new Tree(s.flux.nodes,s.flux.infinite?Node.MAX_XP:r.xp,cds,s.lastEnergy,
-            s.studying==null?-1:s.studying.ordinal(),s.remaining,s.flux.infinite,r.output,
-            Math.min(r.count,Node.capacity(s.flux.nodes)),r.nova && Node.NOVA.has(s.flux.nodes),s.flux.infinite,r.discipline,r.tuning.clone(),r.follow && Node.ROAM.has(s.flux.nodes)));
+        int device=Training.device(p,s);
+        s.lastFactor=device==0?0:Training.factor(p,r.discipline);
+        int study=s.job==null?-1:s.job.node()==null?-2:s.job.node().ordinal();
+        tree.accept(p,new Tree(s.flux.nodes,s.flux.infinite && r.discipline!=0?Node.MAX_XP:r.xp,cds,s.lastEnergy,
+            study,s.remaining,p.isCreative(),r.output,Math.min(r.count,Node.capacity(s.flux.nodes)),
+            r.nova && Node.NOVA.has(s.flux.nodes),s.flux.infinite,r.discipline,r.tuning.clone(),r.follow && Node.ROAM.has(s.flux.nodes),
+            s.flux.infinite && r.discipline!=0?5:r.rank(),device,s.lastFactor,r.safe[r.discipline],Training.transform(p,device,r.rank(),s.lastFactor)));
     }
     static void link(ServerPlayer p,BlockPos pos) {
         if(DeveloperBlock.energy(p,pos)<0 || !p.isAlive() || p.isSpectator()) return;
         Session s=session(p);
-        if(s.studying!=null && !pos.equals(s.station)) {hint(p,"Finish the current lesson first.");return;}
+        if(s.job!=null && !pos.equals(s.station)) {hint(p,"Finish the current lesson first.");return;}
         s.portable=false;s.station=pos.immutable();syncTree(p,s);
         direct.accept(p,new Pulse(LINK,p.getId(),pos.getCenter(),Vec3.ZERO,0));
         sound(p,pos.getCenter(),SoundEvents.BEACON_POWER_SELECT,.4f,1.65f);
@@ -116,49 +122,9 @@ public final class Electromaster {
         return stack.is(Grid.parts.get("developer_portable").get())?Grid.power(stack).getEnergyStored():-1;
     }
     static void portable(ServerPlayer p) {
-        var s=session(p);if(s.studying!=null || p.isSpectator())return;
+        var s=session(p);if(s.job!=null || p.isSpectator())return;
         s.station=null;s.portable=true;syncTree(p,s);
         direct.accept(p,new Pulse(LINK,p.getId(),p.position(),Vec3.ZERO,0));
-    }
-    static void study(ServerPlayer p,Session s,Node n) {
-        if(s.studying!=null || s.flux.infinite || !Progress.record(p).available(n)) return;
-        if(n.skill==null) {
-            if(Progress.unlock(p,n)) sound(p,p.position(),SoundEvents.AMETHYST_BLOCK_CHIME,.6f,1.45f);
-            return;
-        }
-        int energy=energy(p,s);
-        if(energy<1000*n.skill.tier)return;
-        s.studying=n;s.remaining=n.skill.duration();
-        if(s.portable)return;
-        if(((DeveloperBlock)p.level().getBlockState(s.station).getBlock()).advanced)s.remaining/=2;
-        fx(p,DEVELOP,s.station.getCenter(),DeveloperBlock.axis(p,s.station),s.remaining);
-        sound(p,s.station.getCenter(),SoundEvents.BEACON_ACTIVATE,.45f,1.5f);
-    }
-    private static void stationTick(ServerPlayer p,Session s) {
-        int energy=energy(p,s);
-        Node n=s.studying;
-        if(energy<0) {
-            s.station=null;s.portable=false;
-            direct.accept(p,new Pulse(DISCONNECT,p.getId(),Vec3.ZERO,Vec3.ZERO,0));
-        }
-        if(n!=null) {
-            if(energy<1000*n.skill.tier || !Progress.record(p).available(n)) {
-                hint(p,"Lesson interrupted • no charge spent");fx(p,FINISH,Vec3.ZERO,Vec3.ZERO,0);
-            } else if(--s.remaining==0) {
-                int cost=n.skill.tier*1000;
-                boolean paid=s.portable?Grid.power(p.getMainHandItem()).extractEnergy(cost,false)==cost:DeveloperBlock.adjust(p,s.station,-cost);
-                if(paid && Progress.unlock(p,n)) {
-                    sound(p,p.position(),SoundEvents.PLAYER_LEVELUP,.55f,1.4f);
-                    hint(p,Discipline.title(Progress.record(p).discipline,n)+" learned");
-                    fx(p,FINISH,s.portable?p.position():s.station.getCenter(),p.getEyePosition(),1);
-                }
-            } else {
-                if(s.remaining%4==0 || energy!=s.lastEnergy) syncTree(p,s);
-                return;
-            }
-            s.studying=null; s.remaining=0;
-        } else if(energy==s.lastEnergy) return;
-        syncTree(p,s);
     }
     public static void leave(ServerPlayer p) {
         Session s=sessions.remove(p);
@@ -171,7 +137,9 @@ public final class Electromaster {
         if(f.infinite && !p.hasPermissions(2)) infinite(p,false);
         boolean busy=f.cp<f.max() || f.heat>0 || f.arcCD+f.moveCD+f.railCD>0;
         f.tick();
-        if(s.station!=null || s.portable) stationTick(p,s);
+        if(f.lockout>0 && f.heat==100 && f.lockout==(Node.EARTH.has(f.nodes)?34:69))AimCommands.award(p,"ac_overload");
+        if(s.station!=null || s.portable) Training.tick(p,s);
+        if(s.vision>0)--s.vision;
         for(int i=0;i<s.cooldowns.length;i++) if(s.cooldowns[i]>0) s.cooldowns[i]--;
         if(s.body>0) Enhancement.tick(p,s);
         if(s.shield>0 || s.wing>0) Legacy.tick(p,s);
@@ -197,8 +165,23 @@ public final class Electromaster {
         int a=request.action();
         boolean free=s.charge<0 && s.flip<0;
         if(!s.flux.infinite && (a==ARC || a==MAGNET || a==CHARGE || a==TOSS || a>=CAST && a<CAST+9) && Grid.blocked(p)){hint(p,"Ability Interferer active");return;}
+        if(a==READ_GAUGES || a==MODE || a==TAKE){Workstation.interact(p,s,a);return;}
+        if(a==TERMINAL){Workstation.open(p);return;}
+        if(a==TRANSMIT){Workstation.target(p);return;}
+        if(a==ASCEND){Training.begin(p,s,null);syncTree(p,s);return;}
+        if(a==UNLINK){
+            if(s.job!=null){s.job=null;s.remaining=0;fx(p,FINISH,Vec3.ZERO,Vec3.ZERO,0);}
+            s.station=null;s.portable=false;syncTree(p,s);
+            return;
+        }
         if(r.discipline==0 && a!=REFRESH) { hint(p,"No class assigned"); return; }
-        if(a>=TUNE && a<TUNE+Tuning.values().length*101 && r.discipline==1) {
+        if(a>=TERRAIN && a<TERRAIN+Skill.ALL.length){
+            Skill k=Skill.ALL[a-TERRAIN];
+            if(CastRules.destructive(r.discipline,k) && Progress.knows(p,k)){
+                r.safe[r.discipline]^=1<<k.ordinal();Progress.dirty(p);
+            }
+        }
+        else if(a>=TUNE && a<TUNE+Tuning.values().length*101 && r.discipline==1) {
             Tuning t=Tuning.values()[(a-TUNE)/101];
             if(t.gate.has(s.flux.nodes)){
                 r.tuning[t.ordinal()]=Math.clamp((a-TUNE)%101,t.min(),t.limit(s.flux.nodes));
@@ -214,10 +197,11 @@ public final class Electromaster {
         else if(r.discipline>1 && a<LEARN && a!=REFRESH) return;
         else if(a>=POWER && a<=POWER+100) {r.output=a-POWER;Progress.dirty(p);}
         else if(a>LIMIT && a<=LIMIT+Node.capacity(Progress.nodes(p))) {r.count=a-LIMIT;Progress.dirty(p);}
-        else if(a>=LEARN && a<LEARN+Node.ALL.length) study(p,s,Node.ALL[a-LEARN]);
+        else if(a>=LEARN && a<LEARN+Node.ALL.length) Training.begin(p,s,Node.ALL[a-LEARN]);
         else if(a>=CAST && a<CAST+Skill.ALL.length) {
             Skill k=Skill.ALL[a-CAST];
-            if(k==Skill.STORM && s.storm>0) {s.storm=s.volleys=0;fx(p,DISMISS,Vec3.ZERO,Vec3.ZERO,0);}
+            if(k==Skill.SCAN && s.vision>0){s.vision=0;direct.accept(p,new Pulse(VISION,p.getId(),Vec3.ZERO,Vec3.ZERO,0));}
+            else if(k==Skill.STORM && s.storm>0) {s.storm=s.volleys=0;fx(p,DISMISS,Vec3.ZERO,Vec3.ZERO,0);}
             else if(unlocked(p,k)) Powers.use(p,s,k);
         } else switch(a) {
             case FOLLOW -> {if(Progress.has(p,Node.ROAM)) {r.follow=!r.follow;Progress.dirty(p);}}
@@ -237,11 +221,11 @@ public final class Electromaster {
             case REFRESH -> { }
             default -> {return;}
         }
-        if(s.flux.infinite) {s.flux.fill();Arrays.fill(s.cooldowns,0);}
+        if(s.flux.infinite)s.flux.refill();
         syncTree(p,s);sync(p,s);
     }
     static boolean ready(ServerPlayer p,Flux f,int cost,int cd) {
-        if(f.infinite) return true;
+        if(f.infinite && cd<=0)return true;
         if(f.lockout>0) hint(p,"Overloaded • let your field stabilize");
         else if(cd>0) hint(p,"Recovering • "+((cd+19)/20)+"s");
         else if(!f.ready(cost)) hint(p,"Needs "+Node.cost(f.nodes,cost)+" CP • rest to regenerate");
@@ -284,7 +268,9 @@ public final class Electromaster {
         long nodes=Progress.nodes(p);
         int blocks=mass?Progress.record(p).cargo.size():0;
         int range=Node.range(nodes,60+(Node.BORE.has(nodes)?15:0));
-        Vec3 from=p.getEyePosition(),end=mass?Magnet.tunnel(p,blocks):p.pick(range,1,false).getLocation();
+        Vec3 from=p.getEyePosition(),end=mass && Progress.record(p).breaks(Skill.RAIL)?Magnet.tunnel(p,blocks):
+            p.level().clip(new net.minecraft.world.level.ClipContext(from,from.add(p.getLookAngle().scale(range)),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getLocation();
         if(mass && s.flux.infinite) Magnet.recover(p,s);
         else if(mass) Magnet.consume(p);
         else if(!p.isCreative() && !s.flux.infinite) p.getMainHandItem().shrink(1);
@@ -297,7 +283,7 @@ public final class Electromaster {
             }
         }
         Progress.train(p,Skill.RAIL);
-        s.flux.spend(cost,mass?80:42);s.flux.railCD=Node.cooldown(nodes,mass?170:90);
+        s.flux.spend(cost,mass?80:42);s.flux.railCD=CastRules.ticks(1,Skill.RAIL,nodes);
         fx(p,BEAM,from,end,blocks);
         sound(p,from,Audio.RAIL,mass?1.65f:1f,mass?.72f:1.03f);
     }

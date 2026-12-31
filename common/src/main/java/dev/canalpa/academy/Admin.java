@@ -9,6 +9,7 @@ import static net.minecraft.commands.Commands.*;
 
 public final class Admin {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        AimCommands.register(dispatcher);
         var select=literal("class");
         String[] paths={"noclass","electromancer","meltdowner","teleporter","vectormanipulator"};
         for(int i=0;i<paths.length;i++){

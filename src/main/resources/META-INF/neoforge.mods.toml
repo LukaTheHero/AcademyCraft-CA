@@ -3,11 +3,11 @@ loaderVersion="[4,)"
 license="GPL-3.0-only"
 [[mods]]
 modId="academycraft_ca"
-version="0.4.0-alpha.4"
+version="0.5.0-alpha.5"
 displayName="AcademyCraft-CA"
 authors="LukaTheHero"
 displayURL="https://github.com/LukaTheHero/AcademyCraft-CA"
-description='''Canalpa Edition • NeoForge field test. Press J for the Developer or R for Quick Tune.'''
+description='''Canalpa Edition • NeoForge field test. Use an Ability Developer to awaken. Press R for Quick Tune.'''
 [[dependencies.academycraft_ca]]
 modId="neoforge"
 type="required"

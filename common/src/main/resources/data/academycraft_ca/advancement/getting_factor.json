@@ -1,0 +1,34 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:factor_electromaster"
+    },
+    "title": {
+      "text": "Induction Factor"
+    },
+    "description": {
+      "text": "Find an Induction Factor."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "academycraft_ca:factor_electromaster",
+              "academycraft_ca:factor_meltdowner",
+              "academycraft_ca:factor_teleporter",
+              "academycraft_ca:factor_vecmanip"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "academycraft_ca:root"
+}

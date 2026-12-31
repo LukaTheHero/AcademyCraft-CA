@@ -7,18 +7,18 @@ import static dev.canalpa.academy.FieldClient.*;
 
 final class Sight {
     static final Layer status=new Layer("status",354,161),aim=new Layer("sight",410,156),
-        signal=new Layer("signal",40,40),note=new Layer("notice",660,52);
+        note=new Layer("notice",660,52);
     static String message="";
     static long until;
     static void render(GuiGraphics g) {
         int w=mc.getWindow().getWidth(),h=mc.getWindow().getHeight();
         double scale=Terminal.pixelScale();
         int id=tree.discipline();
-        int key=Objects.hash(cp,maxCP,heat,lock,compact,java.util.Arrays.hashCode(cooldowns),tree.nodes(),tree.infinite(),
+        int key=Objects.hash(cp,maxCP,heat,lock,compact,java.util.Arrays.hashCode(cooldowns),tree.nodes(),tree.infinite(),tree.rank(),
             id,tree.nova(),tree.follow(),skills.stream().map(FieldClient::label).toList(),label(guide),label(tune));
-        if(id>0)status.show(g,20*scale,16*scale,scale,key,o -> {
+        if(id>0)status.show(g,17*scale,14*scale,.88*scale,key,o -> {
             int c=lock>0?HOT:ICE;
-            int h0=compact?62:153;
+            int h0=compact?76:153;
             o.round(0,0,344,h0,15,0xb05bb8eb);
             o.round(1,1,342,h0-2,14,0xfa051629);
             o.glow(70,3,105,0x403691c5);
@@ -26,7 +26,7 @@ final class Sight {
             o.text(""+cp,13,37,TITLE,33,c);
             o.text("CP   /   "+maxCP,14,52,MEDIUM,10,MUTED);
             o.text(Discipline.names[id].toUpperCase(java.util.Locale.ROOT),86,22,TITLE,17,WHITE);
-            o.right(tree.infinite()?"INF":"LV 0"+Node.level(tree.nodes()),328,21,MEDIUM,11,ICE);
+            o.right(tree.infinite()?"INF":"LV 0"+tree.rank(),328,21,MEDIUM,11,ICE);
             for(int i=0;i<26;i++){
                 int x=91+i*7;
                 o.fill(i<26d*cp/maxCP?BLUE:0x33489ddc,x,29,x+5,29,x+3,34,x-2,34);
@@ -34,7 +34,16 @@ final class Sight {
             }
             o.right(100*cp/maxCP+"%",328,36,MEDIUM,11,WHITE);
             o.right(heat+"%",328,51,MEDIUM,11,heat>70?HOT:MUTED);
-            if(compact)return;
+            if(compact){
+                int x=13;
+                for(Skill skill:Skill.ALL)if(knows(skill)){
+                    int cd=cooldowns[skill.ordinal()];
+                    String name=cd>0?((cd+19)/20)+"s":bind(skill);
+                    o.text(name,x,69,MEDIUM,Math.min(12,340f/o.width(name,MEDIUM,12)),cd>0?MUTED:WHITE);
+                    x+=36;
+                }
+                return;
+            }
             for(Skill skill:Skill.ALL){
                 int i=skill.ordinal(),x=10+(i%3)*109,y=60+(i/3)*29;
                 boolean ready=knows(skill) && cooldowns[i]==0;
@@ -47,20 +56,6 @@ final class Sight {
                 o.text(line,x+25,y+17,MEDIUM,Math.min(12,880f/o.width(line,MEDIUM,12)),color);
             }
         });
-        for(Visual point:signals) {
-            var camera=mc.gameRenderer.getMainCamera();
-            var v=point.msg().from().subtract(camera.getPosition()).toVector3f();
-            v.rotate(new org.joml.Quaternionf(camera.rotation()).conjugate());
-            if(v.z>=-.04f) continue;
-            double f=h*.5/Math.tan(Math.toRadians(mc.options.fov().get()*.5));
-            double x=w*.5-v.x*f/v.z,y=h*.5+v.y*f/v.z;
-            if(x<0 || x>w || y<0 || y>h) continue;
-            signal.show(g,x-20*scale,y-20*scale,scale,1,o -> {
-                o.glow(20,20,19,0x990484fa);
-                o.arc(20,20,10,0,360,1.8,ICE);
-                o.arc(20,20,2,0,360,2,WHITE);
-            });
-        }
         Visual charge=charges.get(me()),job=labs.get(me());
         boolean flip=charge!=null && charge.msg().kind()==Protocol.FLIP;
         boolean ready=charge!=null && charge.age(0)>=(flip?Flux.WINDOW:Flux.CHARGE_TICKS);

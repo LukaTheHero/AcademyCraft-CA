@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "academycraft_ca:ability_developer"
+    },
+    "title": {
+      "text": "Development lab"
+    },
+    "description": {
+      "text": "Obtain an Ability Developer."
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "show_toast": true
+  },
+  "criteria": {
+    "complete": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "academycraft_ca:ability_developer",
+              "academycraft_ca:dev_advanced",
+              "academycraft_ca:developer_portable"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "academycraft_ca:root"
+}

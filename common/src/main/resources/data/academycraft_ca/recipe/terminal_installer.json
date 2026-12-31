@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "academycraft_ca:data_chip"
+    },
+    {
+      "item": "academycraft_ca:calc_chip"
+    },
+    {
+      "item": "minecraft:glass_pane"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:terminal_installer",
+    "count": 1
+  }
+}

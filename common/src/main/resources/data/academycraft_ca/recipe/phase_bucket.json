@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "item": "academycraft_ca:imag_phase"
+    }
+  ],
+  "result": {
+    "id": "academycraft_ca:phase_bucket",
+    "count": 1
+  }
+}

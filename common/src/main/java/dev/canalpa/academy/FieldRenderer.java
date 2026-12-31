@@ -241,13 +241,13 @@ final class FieldRenderer {
     }
     void lab(Visual v) {
         Vec3 axis=v.msg().to(),across=axis.cross(UP);
-        Vec3 mid=v.msg().from().add(axis.scale(.5));
+        Vec3 mid=v.msg().from().add(axis.scale(.98)).add(0,.44,0);
         double f=v.age(dt)/v.duration(),amplitude=Math.min(1,Math.min(f,1-f)*9);
         Vec3 cursor=mid.add(axis.scale(.85*Math.sin(f*TAU*2.0)));
         Vec3 prev=null;
         for(int i=0;i<=30;i++) {
             double angle=i*Math.PI/30;
-            Vec3 current=cursor.add(radial(across,UP,angle,.6)).add(0,.1,0);
+            Vec3 current=cursor.add(radial(across,UP,angle,.71)).add(0,.1,0);
             if(i>0) {
                 glow(prev,current,.018,CYAN,amplitude);
                 if(!reduced) {
